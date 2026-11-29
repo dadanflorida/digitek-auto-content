@@ -1616,6 +1616,13 @@ document.querySelectorAll(
   tampilkanArtikelTersimpan('publishing');
 
 } else if (button.dataset.menu === 'Koneksi Blogger') {
+
+} else if (button.dataset.menu === 'Website') {
+  window.open('https://digitekstore.blogspot.com/', '_blank');
+
+} else if (button.dataset.menu === 'Admin') {
+  window.open('https://digitekstore.blogspot.com/p/dashboard-admin-digitek-store.html?m=1', '_blank');
+      
   tampilkanKoneksiBlogger();
 
 } else if (button.dataset.menu === 'Dashboard') {

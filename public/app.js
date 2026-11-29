@@ -1618,11 +1618,10 @@ document.querySelectorAll(
 } else if (button.dataset.menu === 'Koneksi Blogger') {
 
 } else if (button.dataset.menu === 'Website') {
-  window.open('https://digitekstore.blogspot.com/', '_blank');
+  window.location.href = 'https://digitekstore.blogspot.com/';
 
 } else if (button.dataset.menu === 'Admin') {
-  window.open('https://digitekstore.blogspot.com/p/dashboard-admin-digitek-store.html?m=1', '_blank');
-      
+  window.location.href = 'https://digitekstore.blogspot.com/p/dashboard-admin-digitek-store.html?m=1';
   tampilkanKoneksiBlogger();
 
 } else if (button.dataset.menu === 'Dashboard') {

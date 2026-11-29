@@ -28,6 +28,8 @@ const menu = [
 ['▤', 'Artikel Terbit'],
 ['⏳', 'Proses Tertahan'],
 ['🌐', 'Koneksi Blogger'],
+['🌐', 'Website'],
+['🔐', 'Admin'],
 ];
 
 document.querySelector('#app').innerHTML = `

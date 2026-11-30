@@ -5,14 +5,14 @@ export default async function controlCenterServices(req, res) {
   controlCenterAuth(req, res, async () => {
     res.setHeader('Cache-Control', 'no-store');
 
-    const supabase = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
+    try {
+      const supabase = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+      );
 
-    // GET: Membaca daftar layanan
-    if (req.method === 'GET') {
-      try {
+      // GET: membaca layanan
+      if (req.method === 'GET') {
         const { data, error } = await supabase
           .from('cc_services')
           .select('*')
@@ -25,17 +25,10 @@ export default async function controlCenterServices(req, res) {
           total: data.length,
           services: data
         });
-      } catch (error) {
-        return res.status(500).json({
-          success: false,
-          message: 'Gagal membaca data layanan.'
-        });
       }
-    }
 
-    // POST: Menambahkan layanan baru
-    if (req.method === 'POST') {
-      try {
+      // POST: menambahkan layanan
+      if (req.method === 'POST') {
         const {
           service_name,
           service_code,
@@ -54,8 +47,8 @@ export default async function controlCenterServices(req, res) {
         const { data, error } = await supabase
           .from('cc_services')
           .insert([{
-            service_name,
-            service_code,
+            service_name: service_name.trim(),
+            service_code: service_code.trim(),
             provider: provider || null,
             status: status || 'active',
             description: description || null
@@ -70,18 +63,20 @@ export default async function controlCenterServices(req, res) {
           message: 'Layanan berhasil ditambahkan.',
           service: data
         });
-
-      } catch (error) {
-        return res.status(500).json({
-          success: false,
-          message: 'Gagal menambahkan layanan.'
-        });
       }
-    }
 
-    return res.status(405).json({
-      success: false,
-      message: 'Method not allowed.'
-    });
+      return res.status(405).json({
+        success: false,
+        message: 'Method not allowed.'
+      });
+
+    } catch (error) {
+      console.error('CC SERVICES ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: error.message || 'Terjadi kesalahan server.'
+      });
+    }
   });
-  }
+          }

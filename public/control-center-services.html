@@ -68,6 +68,11 @@ button {
   color: white;
 }
 
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 input, select, textarea {
   width: 100%;
   padding: 12px;
@@ -120,6 +125,7 @@ th {
 .message {
   margin-top: 12px;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .empty {
@@ -200,7 +206,7 @@ th {
         placeholder="Keterangan layanan"
       ></textarea>
 
-      <button type="submit" class="btn-primary">
+      <button type="submit" class="btn-primary" id="submitBtn">
         + Tambahkan Layanan
       </button>
 
@@ -236,33 +242,81 @@ th {
 
     </div>
 
+    <button class="btn-secondary" id="refreshBtn" onclick="loadServices()">
+      ↻ Muat Ulang
+    </button>
+
   </div>
 
 </div>
 
 <script>
 
-async function loadServices() {
+function escapeHTML(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
-  const table = document.getElementById('serviceTable');
-  const count = document.getElementById('serviceCount');
+async function requestAPI(url, options = {}) {
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, 15000);
 
   try {
 
-    const response = await fetch('/api/cc-services', {
-      method: 'GET',
-      credentials: 'same-origin'
+    const response = await fetch(url, {
+      ...options,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: controller.signal
     });
 
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      throw new Error(result.message || 'Gagal membaca layanan.');
+      throw new Error(
+        result.message || 'Permintaan gagal. HTTP ' + response.status
+      );
     }
+
+    return result;
+
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadServices() {
+
+  const table = document.getElementById('serviceTable');
+  const count = document.getElementById('serviceCount');
+  const refreshBtn = document.getElementById('refreshBtn');
+
+  refreshBtn.disabled = true;
+  count.textContent = 'Memuat data...';
+
+  table.innerHTML = `
+    <tr>
+      <td colspan="4" class="empty">
+        Menghubungi server...
+      </td>
+    </tr>
+  `;
+
+  try {
+
+    const result = await requestAPI('/api/cc-services');
 
     count.textContent = 'Total layanan: ' + result.total;
 
-    if (!result.services.length) {
+    if (!result.services || result.services.length === 0) {
 
       table.innerHTML = `
         <tr>
@@ -281,11 +335,92 @@ async function loadServices() {
 
       return `
         <tr>
-          <td>${escapeHTML(service.service_name || '-')}</td>
-          <td>${escapeHTML(service.service_code || '-')}</td>
+          <td>${escapeHTML(service.service_name)}</td>
+          <td>${escapeHTML(service.service_code)}</td>
           <td>${escapeHTML(service.provider || '-')}</td>
           <td>
             <span class="badge ${isActive ? 'active' : 'inactive'}">
               ${isActive ? 'Aktif' : 'Nonaktif'}
             </span>
-          </td
+          </td>
+        </tr>
+      `;
+
+    }).join('');
+
+  } catch (error) {
+
+    const errorMessage = error.name === 'AbortError'
+      ? 'Permintaan timeout setelah 15 detik.'
+      : error.message;
+
+    count.textContent = 'Gagal memuat data';
+
+    table.innerHTML = `
+      <tr>
+        <td colspan="4" class="empty">
+          ${escapeHTML(errorMessage)}
+        </td>
+      </tr>
+    `;
+
+  } finally {
+    refreshBtn.disabled = false;
+  }
+}
+
+document.getElementById('serviceForm')
+.addEventListener('submit', async function(e) {
+
+  e.preventDefault();
+
+  const message = document.getElementById('message');
+  const submitBtn = document.getElementById('submitBtn');
+
+  submitBtn.disabled = true;
+  message.textContent = 'Mengirim data ke server...';
+
+  const payload = {
+    service_name: document.getElementById('service_name').value.trim(),
+    service_code: document.getElementById('service_code').value.trim(),
+    provider: document.getElementById('provider').value.trim(),
+    status: document.getElementById('status').value,
+    description: document.getElementById('description').value.trim()
+  };
+
+  try {
+
+    const result = await requestAPI('/api/cc-services', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    message.textContent = result.message || 'Layanan berhasil ditambahkan.';
+
+    document.getElementById('serviceForm').reset();
+
+    await loadServices();
+
+  } catch (error) {
+
+    const errorMessage = error.name === 'AbortError'
+      ? 'Pengiriman timeout setelah 15 detik.'
+      : error.message;
+
+    message.textContent = 'Gagal: ' + errorMessage;
+
+  } finally {
+    submitBtn.disabled = false;
+  }
+
+});
+
+loadServices();
+
+</script>
+
+</body>
+  </html>

@@ -136,11 +136,30 @@ footer {
 
   <div class="grid">
 
-    <div class="card">
-      <div class="icon">🖥️</div>
-      <h3>Server Monitoring</h3>
-      <p>Monitoring server dan kondisi sistem.</p>
-    </div>
+    <div class="card" id="server-monitor">
+  <div class="icon">🖥️</div>
+  <h3>Server Monitoring</h3>
+
+  <p>Status:
+    <strong id="server-status">Memeriksa...</strong>
+  </p>
+
+  <p>Node.js:
+    <strong id="node-version">-</strong>
+  </p>
+
+  <p>Uptime:
+    <strong id="server-uptime">-</strong>
+  </p>
+
+  <p>RAM:
+    <strong id="server-memory">-</strong>
+  </p>
+
+  <p>Pemeriksaan:
+    <strong id="server-checked">-</strong>
+  </p>
+</div>
 
     <div class="card">
       <div class="icon">🔌</div>
@@ -210,6 +229,57 @@ async function logout() {
     alert('Tidak dapat terhubung ke server.');
   }
 }
+
+  async function updateServerMonitoring() {
+  const statusEl = document.getElementById('server-status');
+  const nodeEl = document.getElementById('node-version');
+  const uptimeEl = document.getElementById('server-uptime');
+  const memoryEl = document.getElementById('server-memory');
+  const checkedEl = document.getElementById('server-checked');
+
+  try {
+    const response = await fetch('/api/cc-monitor', {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      throw new Error('Monitoring tidak dapat diakses');
+    }
+
+    const data = await response.json();
+    const server = data.server;
+
+    statusEl.textContent = server.status;
+    statusEl.style.color = '#6ee7b7';
+
+    nodeEl.textContent = server.nodeVersion;
+
+    const seconds = Math.floor(server.uptime);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+
+    uptimeEl.textContent =
+      hours + ' jam ' +
+      (minutes % 60) + ' menit ' +
+      (seconds % 60) + ' detik';
+
+    memoryEl.textContent =
+      server.memory.rss + ' MB RSS / ' +
+      server.memory.heapUsed + ' MB Heap';
+
+    checkedEl.textContent =
+      new Date(server.checkedAt).toLocaleString('id-ID');
+
+  } catch (error) {
+    statusEl.textContent = 'GAGAL';
+    statusEl.style.color = '#f87171';
+    checkedEl.textContent = 'Monitoring tidak tersedia';
+  }
+}
+
+updateServerMonitoring();
+setInterval(updateServerMonitoring, 30000);
 </script>
 
 </body>

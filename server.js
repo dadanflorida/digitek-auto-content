@@ -76,6 +76,17 @@ app.get('/api/cc-diagnostik', (req, res) => {
   });
 });
 
+app.get('/api/cc-baca-file', (req, res) => {
+  res.sendFile(
+    path.resolve('public/control-center-login.html'),
+    (err) => {
+      if (err) {
+        res.status(err.statusCode || 500).send(err.message);
+      }
+    }
+  );
+});
+
 // TES EXPRESS
 
 app.get('/api/express-test', (req, res) => {

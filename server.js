@@ -21,8 +21,9 @@ import terbitkanFacebook from './handlers/terbitkan-facebook.js';
 import tukarTokenFacebook from './handlers/tukar-token-facebook.js';
 import cekFacebook from './handlers/cek-facebook.js';
 import controlCenter from './handlers/control-center.js';
-import controlCenterLogin from './handlers/control-center-login.js';
+import controlCenterLogin from './handlers/control-center-login.js';       
 import controlCenterLogout from './handlers/control-center-logout.js';
+import controlCenterMonitor from './handlers/control-center-monitor.js';
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.all('/api/cek-facebook', cekFacebook);
 app.all('/api/cc', controlCenter);
 app.all('/api/cc-login', controlCenterLogin);
 app.all('/api/cc-logout', controlCenterLogout);
+app.all('/api/cc-monitor', controlCenterMonitor);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';

@@ -16,6 +16,7 @@ export default async function controlCenterServices(req, res) {
         const { data, error } = await supabase
           .from('cc_services')
           .select('*')
+          .order('sort_order', { ascending: true })
           .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -34,10 +35,13 @@ export default async function controlCenterServices(req, res) {
           service_code,
           provider,
           status,
-          description
+          description,
+          category,
+          sort_order,
+          icon
         } = req.body || {};
 
-        if (!service_name || !service_code) {
+        if (!service_name?.trim() || !service_code?.trim()) {
           return res.status(400).json({
             success: false,
             message: 'Nama layanan dan kode layanan wajib diisi.'
@@ -50,8 +54,11 @@ export default async function controlCenterServices(req, res) {
             service_name: service_name.trim(),
             service_code: service_code.trim(),
             provider: provider || null,
-            status: status || 'active',
-            description: description || null
+            description: description || null,
+            category: category || 'Umum',
+            status: status || 'inactive',
+            sort_order: Number(sort_order) || 0,
+            icon: icon || null
           }])
           .select()
           .single();
@@ -79,4 +86,4 @@ export default async function controlCenterServices(req, res) {
       });
     }
   });
-          }
+}

@@ -20,6 +20,7 @@ import periksaPublikasi from './handlers/periksa-publikasi.js';
 import terbitkanFacebook from './handlers/terbitkan-facebook.js';     
 import tukarTokenFacebook from './handlers/tukar-token-facebook.js';
 import cekFacebook from './handlers/cek-facebook.js';
+import controlCenter from './handlers/control-center.js';
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.all('/api/periksa-publikasi', periksaPublikasi);
 app.all('/api/terbitkan-facebook', terbitkanFacebook);
 app.all('/api/tukar-token-facebook', tukarTokenFacebook);
 app.all('/api/cek-facebook', cekFacebook);
+app.all('/api/cc', controlCenter);
 
 // TES EXPRESS
 

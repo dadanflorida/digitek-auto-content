@@ -25,6 +25,7 @@ import controlCenterLogin from './handlers/control-center-login.js';
 import controlCenterLogout from './handlers/control-center-logout.js';
 import controlCenterMonitor from './handlers/control-center-monitor.js';       
 import controlCenterServices from './handlers/control-center-services.js';
+import controlCenterRouting from './handlers/control-center-routing.js';
 
 const app = express();
 
@@ -64,6 +65,7 @@ app.all('/api/cc-login', controlCenterLogin);
 app.all('/api/cc-logout', controlCenterLogout);
 app.all('/api/cc-monitor', controlCenterMonitor);
 app.all('/api/cc-services', controlCenterServices);
+app.all('/api/cc-routing', controlCenterRouting);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';

@@ -61,6 +61,21 @@ app.all('/api/cc', controlCenter);
 app.all('/api/cc-login', controlCenterLogin);
 app.all('/api/cc-logout', controlCenterLogout);
 
+// DIAGNOSTIK FILE CONTROL CENTER
+import fs from 'fs';
+import path from 'path';
+
+app.get('/api/cc-diagnostik', (req, res) => {
+  const filePath = path.resolve('public/control-center-login.html');
+
+  res.json({
+    cwd: process.cwd(),
+    filePath,
+    exists: fs.existsSync(filePath),
+    publicExists: fs.existsSync(path.resolve('public'))
+  });
+});
+
 // TES EXPRESS
 
 app.get('/api/express-test', (req, res) => {

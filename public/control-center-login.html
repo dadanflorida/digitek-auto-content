@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digitek Control Center</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 380px;
+      background: #1e293b;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.3);
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 42px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      margin: 0 0 10px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 10px;
+      background: #0284c7;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+    }
+
+    .message {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 14px;
+      min-height: 20px;
+    }
+
+    .footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 25px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-box">
+
+    <div class="logo">⚙️</div>
+
+    <h1>DIGITEK CONTROL CENTER</h1>
+
+    <div class="subtitle">
+      System Administration
+    </div>
+
+    <form id="loginForm">
+
+      <label for="password">
+        Admin Password
+      </label>
+
+      <input
+        type="password"
+        id="password"
+        placeholder="Masukkan kunci admin"
+        required
+        autocomplete="current-password"
+      >
+
+      <button type="submit" id="loginButton">
+        MASUK
+      </button>
+
+      <div class="message" id="message"></div>
+
+    </form>
+
+    <div class="footer">
+      DIGITEK CONTROL CENTER
+    </div>
+
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const button = document.getElementById('loginButton');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      button.disabled = true;
+      button.textContent = 'Memeriksa...';
+      message.textContent = '';
+
+      try {
+        const response = await fetch('/api/cc-login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            password: document.getElementById('password').value
+          })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          message.textContent = 'Login berhasil.';
+          message.style.color = '#4ade80';
+
+          window.location.href = '/control-center.html';
+        } else {
+          message.textContent = result.message || 'Login gagal.';
+          message.style.color = '#f87171';
+        }
+
+      } catch (error) {
+        message.textContent = 'Koneksi server gagal.';
+        message.style.color = '#f87171';
+      }
+
+      button.disabled = false;
+      button.textContent = 'MASUK';
+    });
+  </script>
+
+</body>
+</html>

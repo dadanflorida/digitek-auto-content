@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Management - DIGITEK CONTROL CENTER</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b1120;
+  color: #e5e7eb;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.subtitle {
+  color: #94a3b8;
+  margin-top: 8px;
+}
+
+.card {
+  background: #111827;
+  border: 1px solid #263247;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: white;
+}
+
+.btn-secondary {
+  background: #334155;
+  color: white;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin-top: 7px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0b1120;
+  color: white;
+}
+
+label {
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #263247;
+  text-align: left;
+}
+
+th {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.badge {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.active {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+.inactive {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.message {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.empty {
+  text-align: center;
+  padding: 25px;
+  color: #94a3b8;
+}
+
+@media (max-width: 600px) {
+  table {
+    font-size: 12px;
+  }
+
+  th, td {
+    padding: 8px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div>
+      <h1>Service Management</h1>
+      <div class="subtitle">
+        DIGITEK CONTROL CENTER
+      </div>
+    </div>
+
+    <button class="btn-secondary"
+      onclick="location.href='/control-center.html'">
+      ← Dashboard
+    </button>
+  </div>
+
+  <div class="card">
+
+    <h3>Tambah Layanan</h3>
+
+    <form id="serviceForm">
+
+      <label>Nama Layanan</label>
+      <input
+        type="text"
+        id="service_name"
+        placeholder="Contoh: Pulsa"
+        required
+      >
+
+      <label>Kode Layanan</label>
+      <input
+        type="text"
+        id="service_code"
+        placeholder="Contoh: PULSA"
+        required
+      >
+
+      <label>Provider</label>
+      <input
+        type="text"
+        id="provider"
+        placeholder="Contoh: HAYBI"
+      >
+
+      <label>Status</label>
+      <select id="status">
+        <option value="active">Aktif</option>
+        <option value="inactive">Nonaktif</option>
+      </select>
+
+      <label>Deskripsi</label>
+      <textarea
+        id="description"
+        rows="3"
+        placeholder="Keterangan layanan"
+      ></textarea>
+
+      <button type="submit" class="btn-primary">
+        + Tambahkan Layanan
+      </button>
+
+      <div id="message" class="message"></div>
+
+    </form>
+
+  </div>
+
+  <div class="card">
+
+    <h3>Daftar Layanan</h3>
+
+    <div id="serviceCount">
+      Memuat data...
+    </div>
+
+    <div style="overflow-x:auto">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Kode</th>
+            <th>Provider</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="serviceTable">
+        </tbody>
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+async function loadServices() {
+
+  const table = document.getElementById('serviceTable');
+  const count = document.getElementById('serviceCount');
+
+  try {
+
+    const response = await fetch('/api/cc-services', {
+      method: 'GET',
+      credentials: 'same-origin'
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Gagal membaca layanan.');
+    }
+
+    count.textContent = 'Total layanan: ' + result.total;
+
+    if (!result.services.length) {
+
+      table.innerHTML = `
+        <tr>
+          <td colspan="4" class="empty">
+            Belum ada layanan.
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    table.innerHTML = result.services.map(service => {
+
+      const isActive = service.status === 'active';
+
+      return `
+        <tr>
+          <td>${escapeHTML(service.service_name || '-')}</td>
+          <td>${escapeHTML(service.service_code || '-')}</td>
+          <td>${escapeHTML(service.provider || '-')}</td>
+          <td>
+            <span class="badge ${isActive ? 'active' : 'inactive'}">
+              ${isActive ? 'Aktif' : 'Nonaktif'}
+            </span>
+          </td

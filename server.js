@@ -22,6 +22,7 @@ import tukarTokenFacebook from './handlers/tukar-token-facebook.js';
 import cekFacebook from './handlers/cek-facebook.js';
 import controlCenter from './handlers/control-center.js';
 import controlCenterLogin from './handlers/control-center-login.js';
+import controlCenterLogout from './handlers/control-center-logout.js';
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.all('/api/tukar-token-facebook', tukarTokenFacebook);
 app.all('/api/cek-facebook', cekFacebook);
 app.all('/api/cc', controlCenter);
 app.all('/api/cc-login', controlCenterLogin);
+app.all('/api/cc-logout', controlCenterLogout);
 
 // TES EXPRESS
 

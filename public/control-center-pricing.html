@@ -309,7 +309,9 @@ async function loadPricing() {
       cache: 'no-store'
     });
 
-    const result = await response.json();
+    if (!checkSession(response)) return;
+
+const result = await response.json();
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || 'Gagal membaca harga.');

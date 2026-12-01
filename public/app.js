@@ -1626,6 +1626,15 @@ document.querySelectorAll(
 } else if (button.dataset.menu === 'Admin') {
   window.open('https://digitekstore.blogspot.com/p/dashboard-admin-digitek-store.html?m=1', '_blank');
 
+} else if (button.dataset.menu === 'Pengaturan') {
+  window.open(
+    'https://digitek-auto-content-express-test.vercel.app/control-center-login.html',
+    '_blank'
+  );
+
+} else if (button.dataset.menu === 'Link Terkait') {
+  tampilkanLinkTerkait();
+      
 } else if (button.dataset.menu === 'Dashboard') {
     } else {
       resultContainer.innerHTML = `

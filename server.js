@@ -27,6 +27,7 @@ import controlCenterMonitor from './handlers/control-center-monitor.js';
 import controlCenterServices from './handlers/control-center-services.js';
 import controlCenterRouting from './handlers/control-center-routing.js';
 import controlCenterServers from './handlers/control-center-servers.js';
+import controlCenterProducts from './handlers/control-center-products.js';
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.all('/api/cc-monitor', controlCenterMonitor);
 app.all('/api/cc-services', controlCenterServices);
 app.all('/api/cc-routing', controlCenterRouting);
 app.all('/api/cc-servers', controlCenterServers);
+app.all('/api/cc-products', controlCenterProducts);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';

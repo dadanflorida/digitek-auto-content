@@ -145,11 +145,16 @@ async function loadTransactions(){
       cache:'no-store'
     });
 
-    const result=await response.json();
+    if (response.status === 401) {
+  window.location.replace('/control-center-login.html');
+  return;
+}
 
-    if(!response.ok||!result.success){
-      throw new Error(result.message||'Gagal mengambil transaksi.');
-    }
+const result=await response.json();
+
+if(!response.ok||!result.success){
+  throw new Error(result.message||'Gagal mengambil transaksi.');
+}
 
     const rows=result.transactions||[];
     summary.textContent=`Total ditemukan: ${result.total} | Ditampilkan: ${result.returned}`;

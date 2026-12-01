@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Settings | DIGITEK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0b1220;color:#e5e7eb;font-family:Arial,sans-serif}
+.container{max-width:1000px;margin:auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:23px}
+p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#172235;border:1px solid #26364d;border-radius:14px;padding:20px;margin:20px 0}
+label{display:block;margin:14px 0 7px;color:#cbd5e1;font-size:13px}
+input,textarea{width:100%;padding:12px;border:1px solid #334155;border-radius:8px;background:#0b1220;color:white;font:14px Arial}
+textarea{min-height:110px;resize:vertical}
+button{padding:12px 16px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+.back,.refresh{background:#334155}
+.submit{width:100%;margin-top:18px}
+button:disabled{opacity:.6}
+.table-wrap{overflow-x:auto;margin-top:15px}
+table{width:100%;min-width:600px;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #334155;font-size:12px;vertical-align:top}
+th{color:#94a3b8}
+.empty{text-align:center;padding:25px;color:#94a3b8}
+.message{display:none;padding:12px;border-radius:8px;margin-top:15px;font-size:13px}
+.success{display:block;background:#064e3b;color:#a7f3d0}
+.error{display:block;background:#7f1d1d;color:#fecaca}
+.note{background:#292524;padding:12px;border-radius:8px;color:#fde68a}
+@media(max-width:600px){body{padding:12px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div>
+    <h1>⚙️ System Settings</h1>
+    <p>DIGITEK Control Center — Konfigurasi Sistem</p>
+  </div>
+  <button class="back" onclick="location.href='/control-center.html'">
+    ← Dashboard
+  </button>
+</div>
+
+<div class="card">
+  <h3>➕ Tambahkan / Perbarui Pengaturan</h3>
+
+  <form id="settingsForm">
+    <label>Kunci Pengaturan *</label>
+    <input id="setting_key" required
+      placeholder="Contoh: system_name">
+
+    <label>Nilai Pengaturan (JSON) *</label>
+    <textarea id="setting_value" required
+      placeholder='Contoh: "DIGITEK"'></textarea>
+
+    <label>Keterangan</label>
+    <input id="description"
+      placeholder="Keterangan pengaturan">
+
+    <button class="submit" id="saveButton" type="submit">
+      Simpan Pengaturan
+    </button>
+
+    <div id="message" class="message"></div>
+  </form>
+
+  <p class="note">
+    Nilai harus menggunakan format JSON yang valid.
+    Jangan menyimpan API key, password, token, atau kredensial rahasia di sini.
+    Pengaturan ini belum diterapkan ke sistem produksi.
+  </p>
+</div>
+
+<div class="card">
+  <h3>📋 Daftar Konfigurasi</h3>
+  <button class="refresh" onclick="loadSettings()">↻ Refresh Data</button>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Kunci</th>
+          <th>Nilai</th>
+          <th>Keterangan</th>
+          <th>Diperbarui</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="settingsTable">
+        <tr><td colspan="5" class="empty">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="total" style="color:#94a3b8">Total pengaturan: 0</p>
+</div>
+
+</div>
+
+<script>
+const API='/api/cc-settings';
+
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+}
+
+function formatDate(value){
+  if(!value)return '-';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'-':date.toLocaleString('id-ID');
+}
+
+function showMessage(text,type){
+  const el=document.getElementById('message');
+  el.textContent=text;
+  el.className='message '+type;
+}
+
+async function loadSettings(){
+  const table=document.getElementById('settingsTable');
+  table.innerHTML='<tr><td colspan="5" class="empty">Memuat data...</td></tr>';
+
+  try{
+    const response=await fetch(API,{
+      credentials:'same-origin',
+      cache:'no-store'
+    });
+
+    const result=await response.json();
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||'Gagal membaca pengaturan.');
+    }
+
+    const settings=result.settings||[];
+
+    document.getElementById('total').textContent=
+      'Total pengaturan: '+settings.length;
+
+    if(!settings.length){
+      table.innerHTML='<tr><td colspan="5" class="empty">Belum ada pengaturan.</td></tr>';
+      return;
+    }
+
+    table.innerHTML=settings.map(item=>`
+      <tr>
+        <td><strong>${esc(item.setting_key)}</strong></td>
+        <td>${esc(JSON.stringify(item.setting_value))}</td>
+        <td>${esc(item.description||'-')}</td>
+        <td>${esc(formatDate(item.updated_at))}</td>
+        <td>
+          <button type="button"
+            onclick="editSetting('${esc(item.id)}')">
+            Edit
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    window.settingsData=settings;
+
+  }catch(error){
+    table.innerHTML=`
+      <tr><td colspan="5" class="empty">${esc(error.message)}</td></tr>
+    `;
+  }
+}
+
+window.settingsData=[];
+
+function editSetting(id){
+  const item=window.settingsData.find(x=>x.id===id);
+  if(!item)return;
+
+  document.getElementById('setting_key').value=item.setting_key;
+  document.getElementById('setting_value').value=
+    JSON.stringify(item.setting_value,null,2);
+  document.getElementById('description').value=
+    item.description||'';
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('settingsForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+
+  const button=document.getElementById('saveButton');
+  button.disabled=true;
+  button.textContent='Menyimpan...';
+
+  try{
+    const key=document.getElementById('setting_key').value.trim();
+    const rawValue=document.getElementById('setting_value').value;
+    const description=document.getElementById('description').value.trim();
+
+    let settingValue;
+
+    try{
+      settingValue=JSON.parse(rawValue);
+    }catch{
+      throw new Error('Format JSON tidak valid.');
+    }
+
+    const response=await fetch(API,{
+      method:'POST',
+      credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        setting_key:key,
+        setting_value:settingValue,
+        description
+      })
+    });
+
+    const result=await response.json();
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||'Gagal menyimpan pengaturan.');
+    }
+
+    showMessage(result.message,'success');
+    document.getElementById('settingsForm').reset();
+    await loadSettings();
+
+  }catch(error){
+    showMessage(error.message,'error');
+  }finally{
+    button.disabled=false;
+    button.textContent='Simpan Pengaturan';
+  }
+});
+
+loadSettings();
+</script>
+</body>
+  </html>

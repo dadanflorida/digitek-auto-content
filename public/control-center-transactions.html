@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transaction Monitor | DIGITEK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0b1220;color:#e5e7eb;font-family:Arial,sans-serif}
+.container{max-width:1150px;margin:auto}
+.header,.filters{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{font-size:23px}
+p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#172235;border:1px solid #26364d;border-radius:14px;padding:20px;margin:20px 0}
+button,select,input{padding:12px;border:0;border-radius:8px;font-size:14px}
+button{background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+.back,.refresh{background:#334155}
+select,input{background:#0b1220;color:white;border:1px solid #334155}
+.filters>*{flex:1;min-width:130px}
+.table-wrap{overflow-x:auto;margin-top:18px}
+table{width:100%;min-width:1100px;border-collapse:collapse}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #334155;font-size:12px}
+th{color:#94a3b8}
+.badge{padding:5px 8px;border-radius:20px;font-size:11px;background:#334155}
+.success{background:#064e3b;color:#a7f3d0}
+.failed{background:#7f1d1d;color:#fecaca}
+.pending{background:#713f12;color:#fde68a}
+.empty{text-align:center;padding:25px;color:#94a3b8}
+#message{margin-top:12px;color:#fca5a5}
+.summary{font-size:14px;color:#94a3b8}
+@media(max-width:600px){body{padding:12px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div>
+    <h1>📋 Transaction Monitor</h1>
+    <p>DIGITEK Control Center — Monitoring Transaksi</p>
+  </div>
+  <button class="back" onclick="location.href='/control-center.html'">
+    ← Dashboard
+  </button>
+</div>
+
+<div class="card">
+  <h3>Filter Transaksi</h3>
+  <div class="filters">
+    <select id="status">
+      <option value="all">Semua Status</option>
+      <option value="pending">Pending</option>
+      <option value="processing">Processing</option>
+      <option value="success">Success</option>
+      <option value="failed">Failed</option>
+    </select>
+
+    <input id="service" placeholder="Kode layanan (opsional)">
+
+    <select id="limit">
+      <option value="50">50 transaksi</option>
+      <option value="100" selected>100 transaksi</option>
+      <option value="200">200 transaksi</option>
+    </select>
+
+    <button onclick="loadTransactions()">Tampilkan</button>
+    <button class="refresh" onclick="loadTransactions()">↻ Refresh</button>
+  </div>
+  <div id="message"></div>
+</div>
+
+<div class="card">
+  <h3>Daftar Transaksi</h3>
+  <p id="summary" class="summary">Memuat data...</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Reference ID</th>
+          <th>Layanan</th>
+          <th>Produk</th>
+          <th>Tujuan</th>
+          <th>Server</th>
+          <th>Status Transaksi</th>
+          <th>Status Pembayaran</th>
+          <th>Provider Ref</th>
+          <th>Keterangan Gagal</th>
+        </tr>
+      </thead>
+      <tbody id="transactionTable">
+        <tr><td colspan="10" class="empty">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+
+<script>
+const API='/api/cc-transactions';
+
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+function badge(value){
+  const status=String(value||'unknown');
+  let cls='badge';
+  if(['success','paid','berhasil'].includes(status.toLowerCase())) cls+=' success';
+  else if(['failed','error','gagal'].includes(status.toLowerCase())) cls+=' failed';
+  else if(['pending','processing','unpaid'].includes(status.toLowerCase())) cls+=' pending';
+  return `<span class="${cls}">${esc(status)}</span>`;
+}
+
+function dateFormat(value){
+  if(!value)return '-';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'-':date.toLocaleString('id-ID');
+}
+
+async function loadTransactions(){
+  const table=document.getElementById('transactionTable');
+  const message=document.getElementById('message');
+  const summary=document.getElementById('summary');
+
+  message.textContent='';
+  table.innerHTML='<tr><td colspan="10" class="empty">Memuat transaksi...</td></tr>';
+
+  const params=new URLSearchParams({
+    limit:document.getElementById('limit').value,
+    status:document.getElementById('status').value,
+    service:document.getElementById('service').value.trim()||'all'
+  });
+
+  try{
+    const response=await fetch(`${API}?${params}`,{
+      credentials:'same-origin',
+      cache:'no-store'
+    });
+
+    const result=await response.json();
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||'Gagal mengambil transaksi.');
+    }
+
+    const rows=result.transactions||[];
+    summary.textContent=`Total ditemukan: ${result.total} | Ditampilkan: ${result.returned}`;
+
+    if(!rows.length){
+      table.innerHTML='<tr><td colspan="10" class="empty">Belum ada data transaksi.</td></tr>';
+      return;
+    }
+
+    table.innerHTML=rows.map(item=>`
+      <tr>
+        <td>${esc(dateFormat(item.created_at))}</td>
+        <td>${esc(item.reference_id)}</td>
+        <td>${esc(item.service_code||'-')}</td>
+        <td>${esc(item.product_code||'-')}</td>
+        <td>${esc(item.customer_destination||'-')}</td>
+        <td>${esc(item.server_code||'-')}</td>
+        <td>${badge(item.transaction_status)}</td>
+        <td>${badge(item.payment_status)}</td>
+        <td>${esc(item.provider_reference||'-')}</td>
+        <td>${esc(item.failure_reason||'-')}</td>
+      </tr>
+    `).join('');
+
+  }catch(error){
+    summary.textContent='Data tidak berhasil dimuat.';
+    message.textContent=error.message;
+    table.innerHTML='<tr><td colspan="10" class="empty">Terjadi kesalahan saat mengambil data.</td></tr>';
+  }
+}
+
+loadTransactions();
+</script>
+</body>
+  </html>

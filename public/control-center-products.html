@@ -416,6 +416,8 @@ const result = await response.json();
     renderProducts(result.products || []);
 
   } catch (error) {
+
+    console.error('ERROR LOAD PRODUCTS:', error);
     productTable.innerHTML = `
       <tr>
         <td colspan="6" class="empty">

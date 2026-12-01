@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pricing Management | DIGITEK</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #0b1220;
+  color: #e5e7eb;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.header h1 {
+  font-size: 25px;
+  margin: 0;
+}
+
+.header p, .note {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.card {
+  background: #172235;
+  border: 1px solid #26364d;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 22px;
+}
+
+.card h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+
+button {
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.back, .refresh {
+  background: #334155;
+  color: white;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0b1220;
+  color: white;
+  outline: none;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.submit {
+  width: 100%;
+  background: #2563eb;
+  color: white;
+  margin-top: 18px;
+}
+
+.submit:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.message {
+  display: none;
+  padding: 12px;
+  margin-top: 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.success {
+  display: block;
+  background: #064e3b;
+  color: #a7f3d0;
+}
+
+.error {
+  display: block;
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.price-preview {
+  background: #0b1220;
+  border: 1px solid #334155;
+  padding: 17px;
+  border-radius: 10px;
+  margin-top: 18px;
+}
+
+.price-preview span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.price-preview strong {
+  display: block;
+  font-size: 25px;
+  color: #6ee7b7;
+  margin-top: 7px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 13px;
+  text-align: left;
+  border-bottom: 1px solid #334155;
+  font-size: 13px;
+}
+
+th {
+  color: #94a3b8;
+}
+
+.badge {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.active {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+.inactive {
+  background: #713f12;
+  color: #fde68a;
+}
+
+.empty {
+  padding: 25px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 13px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full {
+    grid-column: auto;
+  }
+
+  .header h1 {
+    font-size: 21px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div>
+      <h1>💰 Pricing Management</h1>
+      <p>DIGITEK Control Center — Pengaturan Harga Produk</p>
+    </div>
+
+    <button class="back"
+      onclick="location.href='/control-center.html'">
+      ← Dashboard
+    </button>
+  </div>
+
+  <div class="card">
+
+    <h2>➕ Tambahkan Aturan Harga</h2>
+
+    <form id="pricingForm">
+
+      <div class="form-grid">
+
+        <div class="full">
+          <label>Pilih Produk *</label>
+          <select id="product_code" required>
+            <option value="">Memuat produk...</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Harga Modal (Rp)</label>
+          <input
+            type="number"
+            id="base_price"
+            min="0"
+            step="any"
+            value="0"
+            required>
+        </div>
+
+        <div>
+          <label>Markup / Keuntungan (Rp)</label>
+          <input
+            type="number"
+            id="markup"
+            min="0"
+            step="any"
+            value="0"
+            required>
+        </div>
+
+        <div>
+          <label>Metode Penetapan Harga</label>
+          <select id="pricing_type">
+            <option value="fixed">Fixed — Harga Tetap</option>
+            <option value="markup">Markup — Modal + Keuntungan</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Harga Jual (Rp)</label>
+          <input
+            type="number"
+            id="selling_price"
+            min="0"
+            step="any"
+            value="0"
+            required>
+        </div>
+
+        <div class="full">
+          <label>Status Aturan Harga</label>
+          <select id="status">
+            <option value="inactive">Inactive</option>
+            <option value="active">Active</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="price-preview">
+        <span>Perkiraan Harga Jual</span>
+        <strong id="pricePreview">Rp 0</strong>
+        <span id="marginPreview">Keuntungan: Rp 0</span>
+      </div>
+
+      <button class="submit" id="submitBtn" type="submit">
+        Simpan Aturan Harga
+      </button>
+
+      <div id="message" class="message"></div>
+
+    </form>
+
+    <p class="note">
+      Aturan harga disimpan di Control Center.
+      Perubahan belum diterapkan pada transaksi produksi Digitek Store.
+    </p>
+
+  </div>
+
+  <div class="card">
+
+    <h2>📋 Daftar Aturan Harga</h2>
+
+    <button class="refresh" onclick="loadPricing()">
+      ↻ Refresh Data
+    </button>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode Produk</th>
+            <th>Harga Modal</th>
+            <th>Markup</th>
+            <th>Harga Jual</th>
+            <th>Metode</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="pricingTable">
+          <tr>
+            <td colspan="6" class="empty">
+              Memuat data...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p id="totalPricing" class="note">
+      Total aturan harga: 0
+    </p>
+
+  </div>
+
+</div>
+
+<script>
+const API = '/api/cc-pricing';
+
+const form = document.getElementById('pricingForm');
+const productSelect = document.getElementById('product_code');
+const baseInput = document.getElementById('base_price');
+const markupInput = document.getElementById('markup');
+const typeInput = document.getElementById('pricing_type');
+const sellingInput = document.getElementById('selling_price');
+const preview = document.getElementById('pricePreview');
+const marginPreview = document.getElementById('marginPreview');
+const message = document.getElementById('message');
+const submitBtn = document.getElementById('submitBtn');
+const pricingTable = document.getElementById('pricingTable');
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+function rupiah(value) {
+  return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+}
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = 'message ' + type;
+}
+
+function updatePreview() {
+  const base = Number(baseInput.value) || 0;
+  const markup = Number(markupInput.value) || 0;
+
+  let price;
+
+  if (typeInput.value === 'markup') {
+    price = base + markup;
+    sellingInput.value = price;
+    sellingInput.readOnly = true;
+  } else {
+    price = Number(sellingInput.value) || 0;
+    sellingInput.readOnly = false;
+  }
+
+  preview.textContent = rupiah(price);
+
+  marginPreview.textContent =
+    'Keuntungan: ' + rupiah(price - base);
+}
+
+async function loadPricing() {
+  pricingTable.innerHTML = `
+    <tr>
+      <td colspan="6" class="empty">Memuat data...</td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(API, {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Gagal membaca harga.');
+    }
+
+    const products = result.products || [];
+
+    productSelect.innerHTML =
+      '<option value="">Pilih produk</option>' +
+      products.map(product => `
+        <option value="${escapeHTML(product.product_code)}">
+          ${escapeHTML(product.product_name)}
+          (${escapeHTML(product.product_code)})
+        </option>
+      `).join('');
+
+    renderPricing(result.pricing || []);
+
+  } catch (error) {
+    pricingTable.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty">
+          ${escapeHTML(error.message)}
+        </td>
+      </tr>
+    `;
+
+    productSelect.innerHTML =
+      '<option value="">Gagal memuat produk</option>';
+  }
+}
+
+function renderPricing(pricing) {
+  document.getElementById('totalPricing').textContent =
+    'Total aturan harga: ' + pricing.length;
+
+  if (!pricing.length) {
+    pricingTable.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty">
+          Belum ada aturan harga.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  pricingTable.innerHTML = pricing.map(item => `
+    <tr>
+      <td>${escapeHTML(item.product_code)}</td>
+      <td>${rupiah(item.base_price)}</td>
+      <td>${rupiah(item.markup)}</td>
+      <td><strong>${rupiah(item.selling_price)}</strong></td>
+      <td>${escapeHTML(item.pricing_type)}</td>
+      <td>
+        <span class="badge ${
+          item.status === 'active' ? 'active' : 'inactive'
+        }">
+          ${escapeHTML(item.status)}
+        </span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+baseInput.addEventListener('input', updatePreview);
+markupInput.addEventListener('input', updatePreview);
+typeInput.addEventListener('change', updatePreview);
+sellingInput.addEventListener('input', updatePreview);
+
+form.addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Menyimpan...';
+  message.className = 'message';
+
+  const payload = {
+    product_code: productSelect.value,
+    base_price: baseInput.value,
+    markup: markupInput.value,
+    selling_price: sellingInput.value,
+    pricing_type: typeInput.value,
+    status: document.getElementById('status').value
+  };
+
+  try {
+    const response = await fetch(API, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Gagal menyimpan aturan harga.');
+    }
+
+    showMessage(result.message, 'success');
+
+    form.reset();
+
+    baseInput.value = 0;
+    markupInput.value = 0;
+    sellingInput.value = 0;
+    typeInput.value = 'fixed';
+    document.getElementById('status').value = 'inactive';
+
+    updatePreview();
+    await loadPricing();
+
+  } catch (error) {
+    showMessage('Gagal: ' + error.message, 'error');
+
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Simpan Aturan Harga';
+  }
+});
+
+updatePreview();
+loadPricing();
+</script>
+
+</body>
+  </html>

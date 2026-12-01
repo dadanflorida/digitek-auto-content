@@ -103,6 +103,15 @@ th{color:#94a3b8}
 <script>
 const API='/api/cc-settings';
 
+  function checkSession(response){
+  if(response.status===401){
+    window.location.replace('/control-center-login.html');
+    return false;
+  }
+
+  return true;
+  }
+
 function esc(value){
   return String(value??'').replace(/[&<>"']/g,c=>({
     '&':'&amp;',

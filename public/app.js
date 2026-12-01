@@ -19,17 +19,19 @@ manualGenerateSecret = secret.trim();
 }
 
 const menu = [
-['⌂', 'Dashboard'],
-['⌕', 'Riset Pasar'],
-['⌗', 'Riset Keyword'],
-['✎', 'Generator Artikel'],
-['▦', 'Jadwal Posting'], 
-['📝', 'Draft Artikel'],
-['▤', 'Artikel Terbit'],
-['⏳', 'Proses Tertahan'],
-['🌐', 'Koneksi Blogger'],
-['🌐', 'Website'],
-['🔐', 'Admin'],
+  ['⌂', 'Dashboard'],
+  ['⌕', 'Riset Pasar'],
+  ['⌗', 'Riset Keyword'],
+  ['✎', 'Generator Artikel'],
+  ['▦', 'Jadwal Posting'],
+  ['📝', 'Draft Artikel'],
+  ['▤', 'Artikel Terbit'],
+  ['⏳', 'Proses Tertahan'],
+  ['🌐', 'Koneksi Blogger'],
+  ['🌐', 'Website'],
+  ['🔐', 'Admin'],
+  ['⚙️', 'Pengaturan'],
+  ['🔗', 'Link Terkait']
 ];
 
 document.querySelector('#app').innerHTML = `

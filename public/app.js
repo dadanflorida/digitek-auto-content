@@ -1633,7 +1633,7 @@ document.querySelectorAll(
   );
 
 } else if (button.dataset.menu === 'Link Terkait') {
-  tampilkanLinkTerkait();
+  window.open('/links.html', '_blank');
       
 } else if (button.dataset.menu === 'Dashboard') {
     } else {

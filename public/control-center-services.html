@@ -278,13 +278,18 @@ async function requestAPI(url, options = {}) {
       signal: controller.signal
     });
 
-    const result = await response.json();
+    if (response.status === 401) {
+  window.location.replace('/control-center-login.html');
+  throw new Error('Sesi berakhir. Silakan login kembali.');
+}
 
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || 'Permintaan gagal. HTTP ' + response.status
-      );
-    }
+const result = await response.json();
+
+if (!response.ok || !result.success) {
+  throw new Error(
+    result.message || 'Permintaan gagal. HTTP ' + response.status
+  );
+}
 
     return result;
 

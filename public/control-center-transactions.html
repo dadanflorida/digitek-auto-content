@@ -202,13 +202,13 @@ async function loadTransactions(){
       throw new Error(result.message || 'Sinkronisasi gagal.');
     }
 
+    await loadTransactions();
+    
     message.style.color = '#86efac';
     message.textContent =
       `Berhasil! Diterima: ${result.total_received}, ` +
       `Disimpan/diperbarui: ${result.total_saved}, ` +
       `Dilewati: ${result.total_skipped}.`;
-
-    await loadTransactions();
 
   } catch (error) {
     message.style.color = '#fca5a5';

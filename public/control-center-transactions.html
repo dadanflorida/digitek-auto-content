@@ -181,6 +181,45 @@ async function loadTransactions(){
   }
 }
 
+  async function syncStoreTransactions(){
+  const button = document.getElementById('syncButton');
+  const message = document.getElementById('message');
+
+  button.disabled = true;
+  button.textContent = 'Sedang sinkronisasi...';
+  message.textContent = '';
+
+  try {
+    const response = await fetch('/api/cc-sync-store', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Sinkronisasi gagal.');
+    }
+
+    message.style.color = '#86efac';
+    message.textContent =
+      `Berhasil! Diterima: ${result.total_received}, ` +
+      `Disimpan/diperbarui: ${result.total_saved}, ` +
+      `Dilewati: ${result.total_skipped}.`;
+
+    await loadTransactions();
+
+  } catch (error) {
+    message.style.color = '#fca5a5';
+    message.textContent = error.message;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = '↻ Sinkronkan Digitek Store';
+  }
+  }
+
 loadTransactions();
 </script>
 </body>

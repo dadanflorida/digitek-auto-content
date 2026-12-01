@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Logs | DIGITEK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0b1220;color:#e5e7eb;font-family:Arial,sans-serif}
+.container{max-width:1150px;margin:auto}
+.header{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{font-size:23px}
+p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#172235;border:1px solid #26364d;border-radius:14px;padding:20px;margin:20px 0}
+.filters{display:flex;gap:12px;flex-wrap:wrap}
+select,button{padding:12px;border:0;border-radius:8px;font-size:14px}
+select{background:#0b1220;color:white;border:1px solid #334155;flex:1;min-width:140px}
+button{background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+.back,.refresh{background:#334155}
+.table-wrap{overflow-x:auto;margin-top:18px}
+table{width:100%;min-width:850px;border-collapse:collapse}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #334155;font-size:12px;vertical-align:top}
+th{color:#94a3b8}
+.empty{text-align:center;padding:25px;color:#94a3b8}
+.summary{font-size:14px;color:#94a3b8}
+.metadata{max-width:250px;white-space:pre-wrap;word-break:break-word;color:#94a3b8}
+#message{margin-top:12px;color:#fca5a5}
+@media(max-width:600px){body{padding:12px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div>
+    <h1>📊 System Logs</h1>
+    <p>DIGITEK Control Center — Catatan Aktivitas Sistem</p>
+  </div>
+  <button class="back" onclick="location.href='/control-center.html'">
+    ← Dashboard
+  </button>
+</div>
+
+<div class="card">
+  <h3>Filter Catatan Aktivitas</h3>
+  <div class="filters">
+    <select id="module">
+      <option value="all">Semua Modul</option>
+    </select>
+
+    <select id="action">
+      <option value="all">Semua Aktivitas</option>
+    </select>
+
+    <select id="limit">
+      <option value="50">50 catatan</option>
+      <option value="100" selected>100 catatan</option>
+      <option value="200">200 catatan</option>
+    </select>
+
+    <button onclick="loadLogs()">Tampilkan</button>
+    <button class="refresh" onclick="loadLogs()">↻ Refresh</button>
+  </div>
+  <div id="message"></div>
+</div>
+
+<div class="card">
+  <h3>Riwayat Aktivitas</h3>
+  <p id="summary" class="summary">Memuat data...</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Modul</th>
+          <th>Aktivitas</th>
+          <th>Deskripsi</th>
+          <th>Pelaku</th>
+          <th>Metadata</th>
+        </tr>
+      </thead>
+      <tbody id="logsTable">
+        <tr><td colspan="6" class="empty">Memuat catatan...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+
+<script>
+const API='/api/cc-logs';
+
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+}
+
+function dateFormat(value){
+  if(!value)return '-';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'-':date.toLocaleString('id-ID');
+}
+
+function fillFilter(id, values, firstLabel){
+  const select=document.getElementById(id);
+  const current=select.value;
+  select.innerHTML=`<option value="all">${firstLabel}</option>`+
+    values.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');
+  if(values.includes(current))select.value=current;
+}
+
+async function loadLogs(){
+  const table=document.getElementById('logsTable');
+  const message=document.getElementById('message');
+  const summary=document.getElementById('summary');
+
+  message.textContent='';
+  table.innerHTML='<tr><td colspan="6" class="empty">Memuat catatan...</td></tr>';
+
+  const params=new URLSearchParams({
+    limit:document.getElementById('limit').value,
+    module:document.getElementById('module').value,
+    action:document.getElementById('action').value
+  });
+
+  try{
+    const response=await fetch(`${API}?${params}`,{
+      credentials:'same-origin',
+      cache:'no-store'
+    });
+
+    const result=await response.json();
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||'Gagal membaca System Logs.');
+    }
+
+    const logs=result.logs||[];
+
+    summary.textContent=
+      `Total ditemukan: ${result.total} | Ditampilkan: ${result.returned}`;
+
+    // Isi pilihan filter berdasarkan data yang tersedia.
+    const modules=[...new Set(logs.map(x=>x.module).filter(Boolean))].sort();
+    const actions=[...new Set(logs.map(x=>x.action).filter(Boolean))].sort();
+
+    fillFilter('module',modules,'Semua Modul');
+    fillFilter('action',actions,'Semua Aktivitas');
+
+    if(!logs.length){
+      table.innerHTML='<tr><td colspan="6" class="empty">Belum ada catatan aktivitas.</td></tr>';
+      return;
+    }
+
+    table.innerHTML=logs.map(item=>`
+      <tr>
+        <td>${esc(dateFormat(item.created_at))}</td>
+        <td>${esc(item.module||'-')}</td>
+        <td>${esc(item.action||'-')}</td>
+        <td>${esc(item.description||'-')}</td>
+        <td>${esc(item.actor||'-')}</td>
+        <td class="metadata">${esc(
+          item.metadata ? JSON.stringify(item.metadata,null,2) : '-'
+        )}</td>
+      </tr>
+    `).join('');
+
+  }catch(error){
+    summary.textContent='Data tidak berhasil dimuat.';
+    message.textContent=error.message;
+    table.innerHTML='<tr><td colspan="6" class="empty">Terjadi kesalahan saat membaca log.</td></tr>';
+  }
+}
+
+loadLogs();
+</script>
+</body>
+</html>

@@ -346,7 +346,10 @@ async function loadData() {
       cache: 'no-store'
     });
 
-    if (!checkSession(response)) return;
+    if (response.status === 401) {
+  window.location.replace('/control-center-login.html');
+  return;
+}
 
 const result = await response.json();
 

@@ -67,21 +67,22 @@ try {
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Harga modal dan markup tidak valid.'
+        message: 'Harga dasar dan markup tidak valid.'
       });
     }
 
     const type = pricing_type || 'fixed';
 
-    if (!['fixed', 'markup'].includes(type)) {
+    if (!['fixed', 'percentage'].includes(type)) {
       return res.status(400).json({
         success: false,
         message: 'Jenis harga tidak valid.'
       });
     }
 
-    const finalPrice = type === 'markup'
-      ? base + margin
+    // Perhitungan harga jual
+    const finalPrice = type === 'percentage'
+      ? base + (base * margin / 100)
       : submittedPrice;
 
     if (!Number.isFinite(finalPrice) || finalPrice < 0) {
@@ -91,6 +92,7 @@ try {
       });
     }
 
+    // Pastikan produk tersedia
     const { data: product, error: productError } =
       await supabase
         .from('cc_products')
@@ -107,6 +109,7 @@ try {
       });
     }
 
+    // Simpan aturan harga
     const { data, error } = await supabase
       .from('cc_pricing')
       .insert([{
@@ -122,7 +125,7 @@ try {
 
     if (error) throw error;
 
-    // Catat aktivitas setelah aturan harga berhasil disimpan
+    // Catat aktivitas setelah penyimpanan berhasil
     await writeControlCenterLog({
       action: 'create',
       module: 'pricing',
@@ -159,4 +162,4 @@ try {
 }
 
 });
-      }
+}

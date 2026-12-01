@@ -361,6 +361,15 @@ const serviceSelect = document.getElementById('service_code');
 
 let services = [];
 
+  function checkSession(response) {
+  if (response.status === 401) {
+    window.location.replace('/control-center-login.html');
+    return false;
+  }
+
+  return true;
+  }
+
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;',

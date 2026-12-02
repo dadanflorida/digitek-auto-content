@@ -436,8 +436,18 @@ async function previewImport() {
 
     renderPreview();
 
-    document.getElementById('importButton').disabled =
-      previewData.length === 0;
+    const invalidCount = previewData.filter(
+  item => !item.valid
+).length;
+
+document.getElementById('importButton').disabled =
+  previewData.length === 0 || invalidCount > 0;
+
+showStatus(
+  'Preview selesai. Total: ' + previewData.length +
+  ' | Valid: ' + (previewData.length - invalidCount) +
+  ' | Tidak valid: ' + invalidCount
+);
 
     showStatus(
       'Preview selesai. Ditemukan ' +

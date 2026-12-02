@@ -714,6 +714,31 @@ async function previewImport(req, res) {
       );
     }
 
+    // Periksa kesesuaian ekstensi file
+const fileName = String(req.file.originalname || '');
+const extension = fileName
+  .split('.')
+  .pop()
+  .toLowerCase();
+
+const allowedExtensions = {
+  csv: ['csv'],
+  excel: ['xls', 'xlsx'],
+  json: ['json'],
+  xml: ['xml']
+};
+
+if (
+  !allowedExtensions[importMethod] ||
+  !allowedExtensions[importMethod].includes(extension)
+) {
+  return sendError(
+    res,
+    400,
+    'Ekstensi file tidak sesuai dengan metode import yang dipilih.'
+  );
+}
+
     // Baca file
     const rawProducts = parseImportFile(
       req.file.buffer,

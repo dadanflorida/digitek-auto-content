@@ -911,17 +911,27 @@ async function commitImport(req, res) {
           .insert(sourceData);
 
         // Jika hubungan sumber gagal, hapus produk yang baru dibuat
-        if (mappingError) {
-          await supabase
-            .from('cc_products')
-            .delete()
-            .eq('id', insertedProduct.id);
+if (mappingError) {
+  const { error: deleteError } = await supabase
+    .from('cc_products')
+    .delete()
+    .eq('id', insertedProduct.id);
 
-          throw new Error(
-            'Gagal menyimpan hubungan sumber produk: ' +
-            mappingError.message
-          );
-        }
+  if (deleteError) {
+    throw new Error(
+      'Gagal menyimpan hubungan sumber produk: ' +
+      mappingError.message +
+      '. Produk baru juga gagal dihapus: ' +
+      deleteError.message
+    );
+  }
+
+  throw new Error(
+    'Gagal menyimpan hubungan sumber produk: ' +
+    mappingError.message +
+    '. Produk baru berhasil dihapus.'
+  );
+}
 
         imported++;
 

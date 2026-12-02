@@ -494,6 +494,19 @@ async function runImport() {
 
   if (!previewData.length) return;
 
+  const invalidProducts = previewData.filter(
+    item => !item.valid
+  );
+
+  if (invalidProducts.length > 0) {
+    showStatus(
+      'Import dibatalkan. Masih ada ' +
+      invalidProducts.length +
+      ' produk yang belum lolos validasi.'
+    );
+    return;
+  }
+
   if (!confirm(
     'Impor ' + previewData.length +
     ' produk ke katalog DIGITEK?'

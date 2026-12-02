@@ -848,7 +848,7 @@ async function commitImport(req, res) {
           sku: product.sku,
           weight_gram: product.weight_gram,
           source_type: sourceType,
-          status: product.status,
+          status: 'inactive',
           sort_order: product.sort_order,
           created_at: now,
           updated_at: now

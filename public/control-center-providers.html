@@ -320,6 +320,8 @@ th {
 
 <script>
 const API = '/api/cc-providers';
+let providersCache = [];
+let editingProviderId = null;
 
 async function loadProviders() {
 

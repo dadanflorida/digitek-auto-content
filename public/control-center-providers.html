@@ -400,6 +400,31 @@ async function loadProviders() {
   }
 }
 
+  function editProvider(id) {
+  const item = providersCache.find(p => p.id === id);
+
+  if (!item) {
+    alert('Data provider tidak ditemukan.');
+    return;
+  }
+
+  editingProviderId = id;
+
+  document.getElementById('provider_code').value = item.provider_code || '';
+  document.getElementById('provider_name').value = item.provider_name || '';
+  document.getElementById('provider_type').value = item.provider_type || 'api';
+  document.getElementById('status').value = item.status || 'inactive';
+  document.getElementById('api_base_url').value = item.api_base_url || '';
+  document.getElementById('auth_type').value = item.auth_type || '';
+  document.getElementById('description').value = item.description || '';
+
+  document.getElementById('saveButton').textContent = '💾 SIMPAN PERUBAHAN';
+
+  document.querySelector('#providerForm').scrollIntoView({
+    behavior: 'smooth'
+  });
+  }
+
 document.getElementById('providerForm')
 .addEventListener('submit', async function(event) {
 

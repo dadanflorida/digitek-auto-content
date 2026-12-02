@@ -552,20 +552,28 @@ async function loadHistory() {
 
     const body = document.getElementById('historyBody');
 
-    if (!result.logs.length) return;
+    const logs = result.logs || [];
 
-    body.innerHTML = result.logs.map(item => `
-      <tr>
-        <td>${escapeHTML(item.created_at || '')}</td>
-        <td>${escapeHTML(item.source_name || item.source_type || '')}</td>
-        <td>${escapeHTML(item.import_method || '')}</td>
-        <td>${Number(item.total_products || 0)}</td>
-        <td>${Number(item.imported_products || 0)}</td>
-        <td>${Number(item.failed_products || 0)}</td>
-        <td>${escapeHTML(item.status || '')}</td>
-      </tr>
-    `).join('');
+if (!logs.length) {
+  body.innerHTML = `
+    <tr>
+      <td colspan="7">Belum ada riwayat import.</td>
+    </tr>
+  `;
+  return;
+}
 
+body.innerHTML = logs.map(item => `
+  <tr>
+    <td>${escapeHTML(item.created_at || '')}</td>
+    <td>${escapeHTML(item.source_name || item.source_type || '')}</td>
+    <td>${escapeHTML(item.import_method || '')}</td>
+    <td>${Number(item.total_count || 0)}</td>
+    <td>${Number(item.imported_count || 0)}</td>
+    <td>${Number(item.failed_count || 0)}</td>
+    <td>${escapeHTML(item.status || '')}</td>
+  </tr>
+`).join('');
   } catch (error) {
 
     console.error('IMPORT HISTORY:', error);

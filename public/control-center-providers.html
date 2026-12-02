@@ -348,6 +348,8 @@ async function loadProviders() {
 
     const result = await response.json();
 
+    providersCache = result.providers || [];
+
     if (!result.success) {
       throw new Error(result.message);
     }

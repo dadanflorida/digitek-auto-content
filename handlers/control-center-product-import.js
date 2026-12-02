@@ -728,7 +728,6 @@ async function previewImport(req, res) {
 // ==========================================
 
 async function commitImport(req, res) {
-  const supabase = getSupabase();
 
   const startedAt = new Date().toISOString();
   const batchId = crypto.randomUUID();
@@ -740,6 +739,7 @@ async function commitImport(req, res) {
   const errorDetails = [];
 
   try {
+    const supabase = getSupabase();
     const sourceType = String(
       req.body.source_type || ''
     ).trim().toLowerCase();

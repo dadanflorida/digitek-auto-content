@@ -133,6 +133,144 @@ export default async function controlCenterProviders(req, res) {
         });
       }
 
+            // PATCH — Edit informasi dan status provider
+      if (req.method === 'PATCH') {
+
+        const {
+          id,
+          provider_code,
+          provider_name,
+          provider_type,
+          api_base_url,
+          auth_type,
+          status,
+          description
+        } = req.body || {};
+
+        if (!id) {
+          return res.status(400).json({
+            success: false,
+            message: 'ID provider wajib diisi.'
+          });
+        }
+
+        const allowedTypes = [
+          'api',
+          'manual',
+          'affiliate'
+        ];
+
+        const allowedStatuses = [
+          'active',
+          'inactive',
+          'maintenance'
+        ];
+
+        const updates = {};
+
+        if (provider_code !== undefined) {
+          const code = String(provider_code).trim().toUpperCase();
+
+          if (!/^[A-Z0-9_-]+$/.test(code)) {
+            return res.status(400).json({
+              success: false,
+              message: 'Kode provider tidak valid.'
+            });
+          }
+
+          updates.provider_code = code;
+        }
+
+        if (provider_name !== undefined) {
+          const name = String(provider_name).trim();
+
+          if (!name) {
+            return res.status(400).json({
+              success: false,
+              message: 'Nama provider tidak boleh kosong.'
+            });
+          }
+
+          updates.provider_name = name;
+        }
+
+        if (provider_type !== undefined) {
+          if (!allowedTypes.includes(provider_type)) {
+            return res.status(400).json({
+              success: false,
+              message: 'Jenis provider tidak valid.'
+            });
+          }
+
+          updates.provider_type = provider_type;
+        }
+
+        if (status !== undefined) {
+          if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+              success: false,
+              message: 'Status provider tidak valid.'
+            });
+          }
+
+          updates.status = status;
+        }
+
+        if (api_base_url !== undefined) {
+          updates.api_base_url =
+            String(api_base_url).trim() || null;
+        }
+
+        if (auth_type !== undefined) {
+          updates.auth_type =
+            String(auth_type).trim() || null;
+        }
+
+        if (description !== undefined) {
+          updates.description =
+            String(description).trim() || null;
+        }
+
+        if (Object.keys(updates).length === 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'Tidak ada data yang diubah.'
+          });
+        }
+
+        updates.updated_at = new Date().toISOString();
+
+        const { data, error } = await supabase
+          .from('cc_providers')
+          .update(updates)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        try {
+          await writeControlCenterLog({
+            action: 'update',
+            module: 'providers',
+            description: `Provider ${data.provider_name} berhasil diperbarui.`,
+            metadata: {
+              provider_id: data.id,
+              provider_code: data.provider_code,
+              changed_fields: Object.keys(updates)
+            }
+          });
+        } catch (logError) {
+          console.error('PROVIDER LOG ERROR:', logError);
+        }
+
+        return res.status(200).json({
+          success: true,
+          message: 'Provider berhasil diperbarui.',
+          provider: data
+        });
+            }
+
       return res.status(405).json({
         success: false,
         message: 'Method not allowed.'

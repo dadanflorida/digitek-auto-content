@@ -75,6 +75,7 @@ app.all('/api/cc-login', controlCenterLogin);
 app.all('/api/cc-logout', controlCenterLogout);
 app.all('/api/cc-monitor', controlCenterMonitor);
 app.all('/api/cc-services', controlCenterServices);
+app.all('/api/cc-providers', controlCenterProviders);
 app.all('/api/cc-routing', controlCenterRouting);
 app.all('/api/cc-servers', controlCenterServers);
 app.all('/api/cc-products', controlCenterProducts);

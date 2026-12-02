@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIGITEK PROVIDER MANAGEMENT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b1220;
+  color: #e5e7eb;
+}
+
+header {
+  padding: 22px;
+  background: #111c30;
+  border-bottom: 1px solid #26344c;
+}
+
+header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+header p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: #142036;
+  border: 1px solid #26344c;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.card h3 {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  background: #0b1220;
+  color: white;
+  border: 1px solid #34445e;
+  border-radius: 7px;
+  outline: none;
+}
+
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #38bdf8;
+}
+
+button {
+  border: 0;
+  padding: 12px 17px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.primary {
+  background: #0ea5e9;
+  color: white;
+}
+
+.secondary {
+  background: #334155;
+  color: white;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid #34445e;
+  border-radius: 7px;
+  background: #1e293b;
+  color: #e5e7eb;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+#message {
+  margin-top: 12px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #26344c;
+  font-size: 13px;
+}
+
+th {
+  color: #7dd3fc;
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #334155;
+  font-size: 11px;
+}
+
+.active {
+  background: #065f46;
+  color: #a7f3d0;
+}
+
+.inactive {
+  background: #713f12;
+  color: #fde68a;
+}
+
+.maintenance {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.warning {
+  background: #854d0e;
+  color: #fef3c7;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  margin-top: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>🔌 DIGITEK PROVIDER MANAGEMENT</h2>
+  <p>Provider Registration & Management</p>
+
+  <a class="back-link" href="/control-center.html">
+    ← Kembali ke Control Center
+  </a>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h3>📊 Daftar Provider</h3>
+
+    <p class="muted" id="totalProvider">
+      Memuat data provider...
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama Provider</th>
+            <th>Jenis</th>
+            <th>Status</th>
+            <th>Autentikasi</th>
+          </tr>
+        </thead>
+
+        <tbody id="providerBody">
+          <tr>
+            <td colspan="5">Memuat data...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="secondary" onclick="loadProviders()">
+      ↻ Refresh Data
+    </button>
+  </div>
+
+  <div class="card">
+    <h3>➕ Tambah Provider Baru</h3>
+
+    <form id="providerForm">
+
+      <div class="grid">
+
+        <div>
+          <label>Kode Provider *</label>
+          <input
+            type="text"
+            id="provider_code"
+            placeholder="Contoh: HAYBI"
+            required
+          >
+        </div>
+
+        <div>
+          <label>Nama Provider *</label>
+          <input
+            type="text"
+            id="provider_name"
+            placeholder="Contoh: HAYBI API"
+            required
+          >
+        </div>
+
+        <div>
+          <label>Jenis Provider</label>
+          <select id="provider_type">
+            <option value="api">API Provider</option>
+            <option value="manual">Manual</option>
+            <option value="affiliate">Affiliate</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Status Awal</label>
+          <select id="status">
+            <option value="inactive">Inactive</option>
+            <option value="active">Active</option>
+            <option value="maintenance">Maintenance</option>
+          </select>
+        </div>
+
+        <div>
+          <label>API Base URL</label>
+          <input
+            type="url"
+            id="api_base_url"
+            placeholder="https://api.provider.com"
+          >
+        </div>
+
+        <div>
+          <label>Jenis Autentikasi</label>
+          <input
+            type="text"
+            id="auth_type"
+            placeholder="Contoh: API Key / HMAC"
+          >
+        </div>
+
+      </div>
+
+      <div style="margin-top:14px">
+        <label>Deskripsi</label>
+        <textarea
+          id="description"
+          placeholder="Keterangan provider..."
+        ></textarea>
+      </div>
+
+      <div class="warning">
+        Jangan memasukkan API Key, password, secret,
+        atau token ke halaman ini.
+        Simpan kredensial di Environment Variables Vercel.
+      </div>
+
+      <button type="submit" class="primary" id="saveButton">
+        💾 SIMPAN PROVIDER
+      </button>
+
+    </form>
+
+    <div id="message"></div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api/cc-providers';
+
+async function loadProviders() {
+
+  const body = document.getElementById('providerBody');
+  const total = document.getElementById('totalProvider');
+
+  body.innerHTML = `
+    <tr>
+      <td colspan="5">Memuat data provider...</td>
+    </tr>
+  `;
+
+  try {
+
+    const response = await fetch(API, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    total.textContent =
+      'Total provider terdaftar: ' + result.total;
+
+    if (!result.providers.length) {
+      body.innerHTML = `
+        <tr>
+          <td colspan="5">Belum ada provider.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    body.innerHTML = result.providers.map(item => `
+      <tr>
+        <td>${escapeHTML(item.provider_code)}</td>
+        <td>${escapeHTML(item.provider_name)}</td>
+        <td>${escapeHTML(item.provider_type)}</td>
+        <td>
+          <span class="badge ${escapeHTML(item.status)}">
+            ${escapeHTML(item.status).toUpperCase()}
+          </span>
+        </td>
+        <td>${escapeHTML(item.auth_type || '-')}</td>
+      </tr>
+    `).join('');
+
+  } catch (error) {
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="5">Gagal memuat provider.</td>
+      </tr>
+    `;
+
+    total.textContent = error.message;
+
+  }
+}
+
+document.getElementById('providerForm')
+.addEventListener('submit', async function(event) {
+
+  event.preventDefault();
+
+  const button = document.getElementById('saveButton');
+  const message = document.getElementById('message');
+
+  const payload = {
+    provider_code:
+      document.getElementById('provider_code').value,
+
+    provider_name:
+      document.getElementById('provider_name').value,
+
+    provider_type:
+      document.getElementById('provider_type').value,
+
+    status:
+      document.getElementById('status').value,
+
+    api_base_url:
+      document.getElementById('api_base_url').value,
+
+    auth_type:
+      document.getElementById('auth_type').value,
+
+    description:
+      document.getElementById('description').value
+  };
+
+  button.disabled = true;
+  button.textContent = 'Menyimpan...';
+  message.textContent = '';
+
+  try {
+
+    const response = await fetch(API, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    message.textContent = result.message;
+    message.style.color = '#6ee7b7';
+
+    this.reset();
+
+    await loadProviders();
+
+  } catch (error) {
+
+    message.textContent = 'Gagal: ' + error.message;
+    message.style.color = '#f87171';
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = '💾 SIMPAN PROVIDER';
+
+  }
+
+});
+
+function escapeHTML(value) {
+
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+
+}
+
+loadProviders();
+</script>
+
+</body>
+  </html>

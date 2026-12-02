@@ -363,18 +363,25 @@ async function loadProviders() {
     }
 
     body.innerHTML = result.providers.map(item => `
-      <tr>
-        <td>${escapeHTML(item.provider_code)}</td>
-        <td>${escapeHTML(item.provider_name)}</td>
-        <td>${escapeHTML(item.provider_type)}</td>
-        <td>
-          <span class="badge ${escapeHTML(item.status)}">
-            ${escapeHTML(item.status).toUpperCase()}
-          </span>
-        </td>
-        <td>${escapeHTML(item.auth_type || '-')}</td>
-      </tr>
-    `).join('');
+  <tr>
+    <td>${escapeHTML(item.provider_code)}</td>
+    <td>${escapeHTML(item.provider_name)}</td>
+    <td>${escapeHTML(item.provider_type)}</td>
+    <td>
+      <span class="badge ${escapeHTML(item.status)}">
+        ${escapeHTML(item.status).toUpperCase()}
+      </span>
+    </td>
+    <td>${escapeHTML(item.auth_type || '-')}</td>
+    <td>
+      <button
+        class="primary"
+        onclick="editProvider('${escapeHTML(item.id)}')">
+        ✏️ EDIT
+      </button>
+    </td>
+  </tr>
+`).join('');
 
   } catch (error) {
 

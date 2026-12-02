@@ -328,7 +328,7 @@ async function loadProviders() {
 
   body.innerHTML = `
     <tr>
-      <td colspan="5">Memuat data provider...</td>
+      <td colspan="6">Memuat data provider...</td>
     </tr>
   `;
 
@@ -356,7 +356,7 @@ async function loadProviders() {
     if (!result.providers.length) {
       body.innerHTML = `
         <tr>
-          <td colspan="5">Belum ada provider.</td>
+          <td colspan="6">Belum ada provider.</td>
         </tr>
       `;
       return;
@@ -387,7 +387,7 @@ async function loadProviders() {
 
     body.innerHTML = `
       <tr>
-        <td colspan="5">Gagal memuat provider.</td>
+        <td colspan="6">Gagal memuat provider.</td>
       </tr>
     `;
 

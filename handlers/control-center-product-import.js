@@ -255,7 +255,7 @@ function normalizeProduct(row) {
       stock_quantity: null,
       sku: null,
       weight_gram: null,
-      status: 'active',
+      status: 'inactive',
       sort_order: 0
     };
   }
@@ -305,9 +305,7 @@ function normalizeProduct(row) {
     getField(row, ['product_type', 'tipe_produk', 'tipe']) || 'digital'
   ).trim().toLowerCase();
 
-  const status = String(
-    getField(row, ['status']) || 'active'
-  ).trim().toLowerCase();
+  const status = 'inactive';
 
   const sku = String(
     getField(row, ['sku'])

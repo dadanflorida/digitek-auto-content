@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIGITEK PRODUCT IMPORT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b1220;
+  color: #e5e7eb;
+}
+
+header {
+  padding: 22px;
+  background: #111c30;
+  border-bottom: 1px solid #26344c;
+}
+
+header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+header p {
+  color: #94a3b8;
+  margin-bottom: 0;
+  font-size: 13px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: #142036;
+  border: 1px solid #26344c;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.card h3 {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  background: #0b1220;
+  color: white;
+  border: 1px solid #34445e;
+  border-radius: 7px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #38bdf8;
+}
+
+button {
+  border: 0;
+  padding: 12px 17px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.primary {
+  background: #0ea5e9;
+  color: white;
+}
+
+.secondary {
+  background: #334155;
+  color: white;
+}
+
+.green {
+  background: #059669;
+  color: white;
+}
+
+.warning {
+  background: #854d0e;
+  color: #fef3c7;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+#status {
+  margin-top: 12px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+th, td {
+  padding: 11px;
+  text-align: left;
+  border-bottom: 1px solid #26344c;
+  font-size: 13px;
+}
+
+th {
+  color: #7dd3fc;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #334155;
+  font-size: 11px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>📦 DIGITEK PRODUCT IMPORT</h2>
+  <p>Unified Product Catalog & Import Management</p>
+</header>
+
+<div class="container">
+
+  <!-- SUMBER IMPOR -->
+
+  <div class="card">
+    <h3>1. Pilih Sumber Produk</h3>
+
+    <div class="grid">
+
+      <div>
+        <label>Jenis Sumber</label>
+        <select id="sourceType">
+          <option value="provider">API Provider</option>
+          <option value="supplier">Supplier / Dropship</option>
+          <option value="internal">Produk Internal DIGITEK</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Metode Impor</label>
+        <select id="importMethod">
+          <option value="api">API</option>
+          <option value="csv">CSV</option>
+          <option value="excel">Excel</option>
+          <option value="json">JSON</option>
+          <option value="xml">XML</option>
+          <option value="manual">Manual</option>
+        </select>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- API PROVIDER -->
+
+  <div class="card" id="providerPanel">
+    <h3>2. API Provider</h3>
+
+    <div class="grid">
+      <div>
+        <label>Pilih Provider</label>
+        <select id="provider">
+          <option value="">Memuat provider...</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="muted">
+      API Provider akan dihubungkan melalui backend DIGITEK.
+      Kredensial API tidak disimpan di halaman publik.
+    </p>
+  </div>
+
+
+  <!-- SUPPLIER -->
+
+  <div class="card" id="supplierPanel" hidden>
+    <h3>2. Supplier Management</h3>
+
+    <div class="grid">
+      <div>
+        <label>Pilih Supplier</label>
+        <select id="supplier">
+          <option value="">Memuat supplier...</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- FILE IMPORT -->
+
+  <div class="card">
+    <h3>3. Upload Katalog Produk</h3>
+
+    <label>Pilih File</label>
+    <input
+      type="file"
+      id="importFile"
+      accept=".csv,.xlsx,.xls,.json,.xml"
+    >
+
+    <p class="muted">
+      Format yang didukung: CSV, Excel, JSON, XML.
+    </p>
+
+    <button class="primary" onclick="previewImport()">
+      🔍 Preview Produk
+    </button>
+
+    <div id="status"></div>
+  </div>
+
+
+  <!-- PREVIEW -->
+
+  <div class="card">
+    <h3>4. Preview & Validasi Produk</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama Produk</th>
+            <th>Modal</th>
+            <th>Harga Jual</th>
+            <th>Jenis</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="previewBody">
+          <tr>
+            <td colspan="6" class="muted">
+              Belum ada data preview.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="warning">
+      Produk hasil impor akan berstatus NONAKTIF sampai
+      diverifikasi dan diaktifkan oleh administrator.
+    </div>
+
+    <button class="green" id="importButton" disabled onclick="runImport()">
+      📥 IMPORT PRODUK
+    </button>
+
+  </div>
+
+
+  <!-- RIWAYAT -->
+
+  <div class="card">
+    <h3>5. Import History</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Sumber</th>
+            <th>Metode</th>
+            <th>Total</th>
+            <th>Berhasil</th>
+            <th>Gagal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="historyBody">
+          <tr>
+            <td colspan="7" class="muted">
+              Riwayat impor belum tersedia.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+const API = '/api/cc-product-import';
+
+let previewData = [];
+
+const sourceType = document.getElementById('sourceType');
+const importMethod = document.getElementById('importMethod');
+
+function updateSourcePanel() {
+
+  const type = sourceType.value;
+
+  document.getElementById('providerPanel').hidden =
+    type !== 'provider';
+
+  document.getElementById('supplierPanel').hidden =
+    type !== 'supplier';
+
+}
+
+sourceType.addEventListener('change', updateSourcePanel);
+
+async function loadSources() {
+
+  try {
+
+    const response = await fetch(
+      API + '/sources',
+      { credentials: 'same-origin' }
+    );
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) throw new Error(result.message);
+
+    document.getElementById('provider').innerHTML =
+      '<option value="">Pilih Provider</option>' +
+      result.providers.map(item =>
+        `<option value="${item.id}">${escapeHTML(item.provider_name)}</option>`
+      ).join('');
+
+    document.getElementById('supplier').innerHTML =
+      '<option value="">Pilih Supplier</option>' +
+      result.suppliers.map(item =>
+        `<option value="${item.id}">${escapeHTML(item.supplier_name)}</option>`
+      ).join('');
+
+  } catch (error) {
+
+    showStatus('Gagal memuat sumber: ' + error.message);
+
+  }
+
+}
+
+async function previewImport() {
+
+  const file = document.getElementById('importFile').files[0];
+
+  if (!file) {
+    showStatus('Pilih file katalog terlebih dahulu.');
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append('file', file);
+  formData.append('source_type', sourceType.value);
+  formData.append('import_method', importMethod.value);
+
+  const sourceId =
+    sourceType.value === 'provider'
+      ? document.getElementById('provider').value
+      : sourceType.value === 'supplier'
+        ? document.getElementById('supplier').value
+        : '';
+
+  formData.append('source_id', sourceId);
+
+  try {
+
+    showStatus('Sedang memeriksa katalog...');
+
+    const response = await fetch(API + '/preview', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: formData
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) throw new Error(result.message);
+
+    previewData = result.products || [];
+
+    renderPreview();
+
+    document.getElementById('importButton').disabled =
+      previewData.length === 0;
+
+    showStatus(
+      'Preview selesai. Ditemukan ' +
+      previewData.length +
+      ' produk.'
+    );
+
+  } catch (error) {
+
+    showStatus('Preview gagal: ' + error.message);
+
+  }
+
+}
+
+function renderPreview() {
+
+  const body = document.getElementById('previewBody');
+
+  if (!previewData.length) {
+    body.innerHTML =
+      '<tr><td colspan="6">Tidak ada produk.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = previewData.map(item => `
+    <tr>
+      <td>${escapeHTML(item.product_code || '')}</td>
+      <td>${escapeHTML(item.product_name || '')}</td>
+      <td>${Number(item.cost_price || 0).toLocaleString('id-ID')}</td>
+      <td>${Number(item.selling_price || 0).toLocaleString('id-ID')}</td>
+      <td><span class="badge">${escapeHTML(item.product_type || 'digital')}</span></td>
+      <td><span class="badge">INACTIVE</span></td>
+    </tr>
+  `).join('');
+
+}
+
+async function runImport() {
+
+  if (!previewData.length) return;
+
+  if (!confirm(
+    'Impor ' + previewData.length +
+    ' produk ke katalog DIGITEK?'
+  )) return;
+
+  try {
+
+    const response = await fetch(API + '/commit', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        source_type: sourceType.value,
+        import_method: importMethod.value,
+        source_id:
+          sourceType.value === 'provider'
+            ? document.getElementById('provider').value
+            : sourceType.value === 'supplier'
+              ? document.getElementById('supplier').value
+              : null,
+        products: previewData
+      })
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) throw new Error(result.message);
+
+    showStatus(result.message);
+
+    previewData = [];
+
+    document.getElementById('importButton').disabled = true;
+
+    renderPreview();
+
+    loadHistory();
+
+  } catch (error) {
+
+    showStatus('Impor gagal: ' + error.message);
+
+  }
+
+}
+
+async function loadHistory() {
+
+  try {
+
+    const response = await fetch(API + '/history', {
+      credentials: 'same-origin'
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!result.success) throw new Error(result.message);
+
+    const body = document.getElementById('historyBody');
+
+    if (!result.logs.length) return;
+
+    body.innerHTML = result.logs.map(item => `
+      <tr>
+        <td>${escapeHTML(item.created_at || '')}</td>
+        <td>${escapeHTML(item.source_name || item.source_type || '')}</td>
+        <td>${escapeHTML(item.import_method || '')}</td>
+        <td>${Number(item.total_products || 0)}</td>
+        <td>${Number(item.imported_products || 0)}</td>
+        <td>${Number(item.failed_products || 0)}</td>
+        <td>${escapeHTML(item.status || '')}</td>
+      </tr>
+    `).join('');
+
+  } catch (error) {
+
+    console.error('IMPORT HISTORY:', error);
+
+  }
+
+}
+
+function escapeHTML(value) {
+
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+
+}
+
+function showStatus(message) {
+  document.getElementById('status').textContent = message;
+}
+
+loadSources();
+loadHistory();
+updateSourcePanel();
+
+</script>
+
+</body>
+  </html>

@@ -463,7 +463,7 @@ document.getElementById('providerForm')
   try {
 
     const response = await fetch(API, {
-      method: 'POST',
+      method: editingProviderId ? 'PATCH' : 'POST',
       credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json'

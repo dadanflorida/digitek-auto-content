@@ -470,7 +470,11 @@ function renderPreview() {
       <td>${Number(item.cost_price || 0).toLocaleString('id-ID')}</td>
       <td>${Number(item.selling_price || 0).toLocaleString('id-ID')}</td>
       <td><span class="badge">${escapeHTML(item.product_type || 'digital')}</span></td>
-      <td><span class="badge">INACTIVE</span></td>
+      <td>
+  <span class="badge">
+    ${escapeHTML(item.status || 'inactive').toUpperCase()}
+  </span>
+</td>
     </tr>
   `).join('');
 

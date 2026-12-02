@@ -355,7 +355,34 @@ function normalizeProduct(row) {
     return Number.isFinite(number) ? number : NaN;
   }
 
-    const nominal = nominalValue === ''
+      const nominal = nominalValue === ''
+    ? null
+    : toNumber(nominalValue, null);
+
+  const stockQuantity = stockValue === ''
+    ? null
+    : toNumber(stockValue, null);
+
+  const weightGram = weightValue === ''
+    ? null
+    : toNumber(weightValue, null);
+
+  return {
+    product_code: productCode,
+    product_name: productName,
+    service_code: serviceCode,
+    description,
+    nominal,
+    cost_price: toNumber(costValue),
+    selling_price: toNumber(sellingValue),
+    product_type: productType,
+    stock_quantity: stockQuantity,
+    sku: sku || null,
+    weight_gram: weightGram,
+    status,
+    sort_order: toNumber(sortValue)
+  };
+    }
 // ==========================================
 // BAGIAN 3 — VALIDASI PRODUK
 // ==========================================

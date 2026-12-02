@@ -434,6 +434,7 @@ document.getElementById('providerForm')
   const message = document.getElementById('message');
 
   const payload = {
+    ...(editingProviderId ? { id: editingProviderId } : {}),
     provider_code:
       document.getElementById('provider_code').value,
 

@@ -33,6 +33,8 @@ import controlCenterTransactions from './handlers/control-center-transactions.js
 import controlCenterLogs from './handlers/control-center-logs.js';
 import controlCenterSettings from './handlers/control-center-settings.js';
 import controlCenterSyncStore from './handlers/control-center-sync-store.js';
+import controlCenterProductImport from './handlers/control-center-product-import.js';
+import controlCenterAuth from './handlers/control-center-auth.js';
 
 const app = express();
 
@@ -80,6 +82,7 @@ app.all('/api/cc-transactions', controlCenterTransactions);
 app.all('/api/cc-logs', controlCenterLogs);
 app.all('/api/cc-settings', controlCenterSettings);
 app.all('/api/cc-sync-store', controlCenterSyncStore);
+app.use('/api/cc-product-import', controlCenterAuth, controlCenterProductImport);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';

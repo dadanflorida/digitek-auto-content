@@ -34,6 +34,7 @@ import controlCenterLogs from './handlers/control-center-logs.js';
 import controlCenterSettings from './handlers/control-center-settings.js';
 import controlCenterSyncStore from './handlers/control-center-sync-store.js';
 import controlCenterProductImport from './handlers/control-center-product-import.js';
+import controlCenterProviders from './handlers/control-center-providers.js';
 import controlCenterAuth from './handlers/control-center-auth.js';
 
 const app = express();

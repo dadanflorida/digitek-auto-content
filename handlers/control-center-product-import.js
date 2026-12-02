@@ -319,45 +319,45 @@ function normalizeProduct(row) {
   );
 
   function toNumber(value, fallback = 0) {
-    if (value === '' || value === null || value === undefined) {
-      return fallback;
+  function toNumber(value, fallback = 0) {
+  if (
+    value === '' ||
+    value === null ||
+    value === undefined
+  ) {
+    return fallback;
+  }
+
+  let text = String(value)
+    .trim()
+    .replace(/[^\d,.-]/g, '');
+
+  if (!text) return fallback;
+
+  const hasComma = text.includes(',');
+  const hasDot = text.includes('.');
+
+  if (hasComma && hasDot) {
+    // Pemisah terakhir dianggap desimal
+    if (text.lastIndexOf(',') > text.lastIndexOf('.')) {
+      text = text.replace(/\./g, '').replace(',', '.');
+    } else {
+      text = text.replace(/,/g, '');
     }
-
-    const number = Number(
-      String(value).replace(/[^\d.-]/g, '')
-    );
-
-    return Number.isFinite(number) ? number : NaN;
+  } else if (hasComma) {
+    // Koma sebagai desimal
+    text = text.replace(',', '.');
+  } else if (hasDot) {
+    // Titik sebagai pemisah ribuan
+    if (/^\-?\d{1,3}(\.\d{3})+$/.test(text)) {
+      text = text.replace(/\./g, '');
+    }
   }
 
-  const nominal = nominalValue === ''
-    ? null
-    : toNumber(nominalValue, null);
+  const number = Number(text);
 
-  const stockQuantity = stockValue === ''
-    ? null
-    : toNumber(stockValue, null);
-
-  const weightGram = weightValue === ''
-    ? null
-    : toNumber(weightValue, null);
-
-  return {
-    product_code: productCode,
-    product_name: productName,
-    service_code: serviceCode,
-    description,
-    nominal,
-    cost_price: toNumber(costValue),
-    selling_price: toNumber(sellingValue),
-    product_type: productType,
-    stock_quantity: stockQuantity,
-    sku: sku || null,
-    weight_gram: weightGram,
-    status,
-    sort_order: toNumber(sortValue)
-  };
-  }
+  return Number.isFinite(number) ? number : NaN;
+}
 // ==========================================
 // BAGIAN 3 — VALIDASI PRODUK
 // ==========================================

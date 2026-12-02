@@ -318,46 +318,44 @@ function normalizeProduct(row) {
     ['sort_order', 'urutan', 'sort']
   );
 
-  function toNumber(value, fallback = 0) {
-  function toNumber(value, fallback = 0) {
-  if (
-    value === '' ||
-    value === null ||
-    value === undefined
-  ) {
-    return fallback;
+    function toNumber(value, fallback = 0) {
+    if (
+      value === '' ||
+      value === null ||
+      value === undefined
+    ) {
+      return fallback;
+    }
+
+    let text = String(value)
+      .trim()
+      .replace(/[^\d,.-]/g, '');
+
+    if (!text) return fallback;
+
+    const hasComma = text.includes(',');
+    const hasDot = text.includes('.');
+
+    if (hasComma && hasDot) {
+      if (text.lastIndexOf(',') > text.lastIndexOf('.')) {
+        text = text.replace(/\./g, '').replace(',', '.');
+      } else {
+        text = text.replace(/,/g, '');
+      }
+    } else if (hasComma) {
+      text = text.replace(',', '.');
+    } else if (hasDot) {
+      if (/^\-?\d{1,3}(\.\d{3})+$/.test(text)) {
+        text = text.replace(/\./g, '');
+      }
+    }
+
+    const number = Number(text);
+
+    return Number.isFinite(number) ? number : NaN;
   }
 
-  let text = String(value)
-    .trim()
-    .replace(/[^\d,.-]/g, '');
-
-  if (!text) return fallback;
-
-  const hasComma = text.includes(',');
-  const hasDot = text.includes('.');
-
-  if (hasComma && hasDot) {
-    // Pemisah terakhir dianggap desimal
-    if (text.lastIndexOf(',') > text.lastIndexOf('.')) {
-      text = text.replace(/\./g, '').replace(',', '.');
-    } else {
-      text = text.replace(/,/g, '');
-    }
-  } else if (hasComma) {
-    // Koma sebagai desimal
-    text = text.replace(',', '.');
-  } else if (hasDot) {
-    // Titik sebagai pemisah ribuan
-    if (/^\-?\d{1,3}(\.\d{3})+$/.test(text)) {
-      text = text.replace(/\./g, '');
-    }
-  }
-
-  const number = Number(text);
-
-  return Number.isFinite(number) ? number : NaN;
-}
+    const nominal = nominalValue === ''
 // ==========================================
 // BAGIAN 3 — VALIDASI PRODUK
 // ==========================================

@@ -488,7 +488,12 @@ document.getElementById('providerForm')
 
     this.reset();
 
-    await loadProviders();
+editingProviderId = null;
+
+document.getElementById('saveButton').textContent =
+  '💾 SIMPAN PROVIDER';
+
+await loadProviders();
 
   } catch (error) {
 

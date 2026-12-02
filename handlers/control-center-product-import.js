@@ -739,6 +739,32 @@ if (
   );
 }
 
+    // Periksa tanda tangan file Excel
+if (importMethod === 'excel') {
+  const isXLSX = req.file.buffer
+    .subarray(0, 4)
+    .equals(Buffer.from([0x50, 0x4B, 0x03, 0x04]));
+
+  const isXLS = req.file.buffer
+    .subarray(0, 8)
+    .equals(Buffer.from([
+      0xD0, 0xCF, 0x11, 0xE0,
+      0xA1, 0xB1, 0x1A, 0xE1
+    ]));
+
+  const validExcel =
+    (extension === 'xlsx' && isXLSX) ||
+    (extension === 'xls' && isXLS);
+
+  if (!validExcel) {
+    return sendError(
+      res,
+      400,
+      'Isi file tidak sesuai dengan format Excel yang dipilih.'
+    );
+  }
+}
+
     // Baca file
     const rawProducts = parseImportFile(
       req.file.buffer,

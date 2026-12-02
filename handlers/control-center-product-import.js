@@ -1,8 +1,6 @@
 import crypto from 'crypto';
-import controlCenterAuth from './control-center-auth.js';
 import { createClient } from '@supabase/supabase-js';
-import { writeControlCenterLog } from './control-center-log.js';
-
+import { writeControlCenterLog } from './control-center-log.js';   
 import multer from 'multer';
 import XLSX from 'xlsx';
 import { XMLParser } from 'fast-xml-parser';
@@ -50,569 +48,479 @@ const PRODUCT_TYPES = [
 const MAX_ROWS = 500;
 
 // =====================================
-// FUNGSI RESPONS ERROR
+// RESPONS ERROR
 // =====================================
 
-function sendError(res, status, message) {
+function sendError(res, status, message, detail = null) {
   return res.status(status).json({
     success: false,
-    message
+    message,
+    ...(detail ? { detail } : {})
   });
 }
 
 // =====================================
-// FUNGSI MEMBACA CSV
+// KLIEN SUPABASE
 // =====================================
 
-function parseCSV(text) {
-  const lines = [];
-  let row = [];
-  let value = '';
-  let quoted = false;
+function getSupabase() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const next = text[i + 1];
-
-    if (char === '"' && quoted && next === '"') {
-      value += '"';
-      i++;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === ',' && !quoted) {
-      row.push(value.trim());
-      value = '';
-    } else if ((char === '\n' || char === '\r') && !quoted) {
-      if (char === '\r' && next === '\n') i++;
-
-      row.push(value.trim());
-
-      if (row.some(item => item !== '')) {
-        lines.push(row);
-      }
-
-      row = [];
-      value = '';
-    } else {
-      value += char;
-    }
-  }
-
-  row.push(value.trim());
-
-  if (row.some(item => item !== '')) {
-    lines.push(row);
-  }
-
-  if (lines.length < 2) {
-    throw new Error('File CSV tidak memiliki data produk.');
-  }
-
-  const headers = lines[0].map(header =>
-    header.trim().toLowerCase()
-  );
-
-  return lines.slice(1).map(columns => {
-    const item = {};
-
-    headers.forEach((header, index) => {
-      item[header] = columns[index] ?? '';
-    });
-
-    return item;
-  });
-}
-
-// =====================================
-// FUNGSI MEMBACA JSON
-// =====================================
-
-function parseJSON(text) {
-  const data = JSON.parse(text);
-
-  if (Array.isArray(data)) {
-    return data;
-  }
-
-  if (Array.isArray(data.products)) {
-    return data.products;
-  }
-
-  if (Array.isArray(data.data)) {
-    return data.data;
-  }
-
-  throw new Error(
-    'Format JSON harus berupa array produk atau memiliki properti products/data.'
-  );
-}
-
-// =====================================
-// FUNGSI MEMBACA EXCEL
-// =====================================
-
-function parseExcel(buffer) {
-  const workbook = XLSX.read(buffer, {
-    type: 'buffer'
-  });
-
-  const firstSheet = workbook.Sheets[
-    workbook.SheetNames[0]
-  ];
-
-  if (!firstSheet) {
-    throw new Error('Sheet Excel tidak ditemukan.');
-  }
-
-  return XLSX.utils.sheet_to_json(firstSheet, {
-    defval: ''
-  });
-}
-
-// =====================================
-// FUNGSI MEMBACA XML
-// =====================================
-
-function parseXML(text) {
-  const parsed = xmlParser.parse(text);
-
-  const products =
-    parsed.products?.product ||
-    parsed.data?.product ||
-    parsed.product;
-
-  if (!products) {
+  if (!url || !key) {
     throw new Error(
-      'Format XML tidak memiliki elemen product.'
+      'Konfigurasi Supabase belum lengkap.'
     );
   }
 
-  return Array.isArray(products)
-    ? products
-    : [products];
+  return createClient(url, key);
 }
 
 // =====================================
-// FUNGSI MEMILIH PARSER
+// NORMALISASI PATH
 // =====================================
 
-function parseImportFile(file, method) {
-  if (!file || !file.buffer) {
-    throw new Error('File import belum dipilih.');
+function getEndpointPath(req) {
+  return (
+    req.originalUrl
+      .split('?')[0]
+      .replace(/\/+$/, '') || '/'
+  );
+}
+
+// ==========================================
+// BAGIAN 2 — PARSING FILE IMPORT
+// ==========================================
+
+function parseCSV(buffer) {
+  const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  const workbook = XLSX.read(text, {
+    type: 'string',
+    raw: false
+  });
+
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+  if (!sheet) {
+    throw new Error('File CSV tidak memiliki data.');
   }
 
-  const text = file.buffer.toString('utf8');
+  return XLSX.utils.sheet_to_json(sheet, {
+    defval: '',
+    raw: false
+  });
+}
+
+function parseExcel(buffer) {
+  const workbook = XLSX.read(buffer, {
+    type: 'buffer',
+    cellDates: false
+  });
+
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+  if (!sheet) {
+    throw new Error('File Excel tidak memiliki worksheet.');
+  }
+
+  return XLSX.utils.sheet_to_json(sheet, {
+    defval: '',
+    raw: false
+  });
+}
+
+function parseJSON(buffer) {
+  const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  const parsed = JSON.parse(text);
+
+  if (Array.isArray(parsed)) {
+    return parsed;
+  }
+
+  if (parsed && Array.isArray(parsed.products)) {
+    return parsed.products;
+  }
+
+  if (parsed && Array.isArray(parsed.data)) {
+    return parsed.data;
+  }
+
+  throw new Error(
+    'Format JSON tidak valid. Gunakan array produk atau properti products/data.'
+  );
+}
+
+function parseXML(buffer) {
+  const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  const parsed = xmlParser.parse(text);
+
+  let products = parsed.products?.product;
+
+  if (!products) {
+    products = parsed.products?.item;
+  }
+
+  if (!products) {
+    products = parsed.product;
+  }
+
+  if (!products) {
+    products = parsed.item;
+  }
+
+  if (!products) {
+    throw new Error(
+      'Data produk tidak ditemukan dalam struktur XML.'
+    );
+  }
+
+  return Array.isArray(products) ? products : [products];
+}
+
+function parseImportFile(buffer, method) {
+  if (!buffer || !Buffer.isBuffer(buffer)) {
+    throw new Error('File import tidak ditemukan.');
+  }
+
+  let products;
 
   switch (method) {
     case 'csv':
-      return parseCSV(text);
+      products = parseCSV(buffer);
+      break;
 
     case 'excel':
-      return parseExcel(file.buffer);
+      products = parseExcel(buffer);
+      break;
 
     case 'json':
-      return parseJSON(text);
+      products = parseJSON(buffer);
+      break;
 
     case 'xml':
-      return parseXML(text);
+      products = parseXML(buffer);
+      break;
 
     default:
-      throw new Error('Metode import tidak didukung.');
+      throw new Error('Metode import belum didukung.');
   }
+
+  if (!Array.isArray(products)) {
+    throw new Error('Data produk harus berbentuk daftar.');
   }
 
-// =====================================
-// NORMALISASI NAMA KOLOM
-// =====================================
+  if (products.length === 0) {
+    throw new Error('File tidak berisi data produk.');
+  }
 
-function getField(row, aliases) {
-  for (const alias of aliases) {
-    const key = alias.toLowerCase();
+  if (products.length > MAX_ROWS) {
+    throw new Error(
+      `Maksimal ${MAX_ROWS} produk dalam satu proses import.`
+    );
+  }
 
-    if (
-      row[key] !== undefined &&
-      row[key] !== null &&
-      String(row[key]).trim() !== ''
-    ) {
+  return products;
+}
+
+
+// ==========================================
+// NORMALISASI DATA PRODUK
+// ==========================================
+
+function getField(row, names) {
+  for (const name of names) {
+    const key = Object.keys(row).find(
+      item => item.toLowerCase().trim() === name.toLowerCase()
+    );
+
+    if (key !== undefined && row[key] !== null) {
       return row[key];
     }
   }
 
-  return null;
+  return '';
 }
 
-function toNumber(value, defaultValue = null) {
-  if (value === null || value === undefined || value === '') {
-    return defaultValue;
+function normalizeProduct(row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+    return {
+      product_code: '',
+      product_name: '',
+      service_code: '',
+      description: '',
+      nominal: null,
+      cost_price: 0,
+      selling_price: 0,
+      product_type: 'digital',
+      stock_quantity: null,
+      sku: null,
+      weight_gram: null,
+      status: 'active',
+      sort_order: 0
+    };
   }
 
-  const number = Number(
-    String(value).replace(/[^\d.-]/g, '')
+  const productCode = String(
+    getField(row, ['product_code', 'kode_produk', 'kode', 'code'])
+  ).trim();
+
+  const productName = String(
+    getField(row, ['product_name', 'nama_produk', 'nama', 'name'])
+  ).trim();
+
+  const serviceCode = String(
+    getField(row, ['service_code', 'kode_layanan', 'service'])
+  ).trim();
+
+  const description = String(
+    getField(row, ['description', 'deskripsi', 'keterangan'])
+  ).trim();
+
+  const nominalValue = getField(
+    row,
+    ['nominal', 'denomination']
   );
 
-  return Number.isFinite(number) ? number : NaN;
-}
-
-// =====================================
-// NORMALISASI DATA PRODUK
-// =====================================
-
-function normalizeProduct(row, sourceType) {
-  const productCode = getField(row, [
-    'product_code',
-    'kode_produk',
-    'code',
-    'sku'
-  ]);
-
-  const productName = getField(row, [
-    'product_name',
-    'nama_produk',
-    'name',
-    'product'
-  ]);
-
-  const serviceCode = getField(row, [
-    'service_code',
-    'kode_layanan',
-    'service'
-  ]);
-
-  const costPrice = toNumber(
-    getField(row, [
-      'cost_price',
-      'harga_modal',
-      'price',
-      'buy_price'
-    ]),
-    0
+  const costValue = getField(
+    row,
+    ['cost_price', 'harga_modal', 'modal']
   );
 
-  const sellingPrice = toNumber(
-    getField(row, [
-      'selling_price',
-      'harga_jual',
-      'sell_price'
-    ])
+  const sellingValue = getField(
+    row,
+    ['selling_price', 'harga_jual', 'harga']
   );
 
-  const nominal = toNumber(
-    getField(row, ['nominal', 'denom']),
-    null
+  const stockValue = getField(
+    row,
+    ['stock_quantity', 'stok', 'stock']
   );
 
-  const stockQuantity = toNumber(
-    getField(row, [
-      'stock_quantity',
-      'stok',
-      'stock'
-    ]),
-    null
-  );
-
-  const weightGram = toNumber(
-    getField(row, [
-      'weight_gram',
-      'berat_gram',
-      'weight'
-    ]),
-    null
+  const weightValue = getField(
+    row,
+    ['weight_gram', 'berat_gram', 'berat']
   );
 
   const productType = String(
-    getField(row, [
-      'product_type',
-      'jenis_produk',
-      'type'
-    ]) || 'digital'
-  ).toLowerCase();
+    getField(row, ['product_type', 'tipe_produk', 'tipe']) || 'digital'
+  ).trim().toLowerCase();
 
-  const sourceProductCode = getField(row, [
-    'source_product_code',
-    'kode_produk_sumber',
-    'provider_code',
-    'supplier_code'
-  ]);
+  const status = String(
+    getField(row, ['status']) || 'active'
+  ).trim().toLowerCase();
 
-  const sourceProductName = getField(row, [
-    'source_product_name',
-    'nama_produk_sumber'
-  ]);
+  const sku = String(
+    getField(row, ['sku'])
+  ).trim();
+
+  const sortValue = getField(
+    row,
+    ['sort_order', 'urutan', 'sort']
+  );
+
+  function toNumber(value, fallback = 0) {
+    if (value === '' || value === null || value === undefined) {
+      return fallback;
+    }
+
+    const number = Number(
+      String(value).replace(/[^\d.-]/g, '')
+    );
+
+    return Number.isFinite(number) ? number : NaN;
+  }
+
+  const nominal = nominalValue === ''
+    ? null
+    : toNumber(nominalValue, null);
+
+  const stockQuantity = stockValue === ''
+    ? null
+    : toNumber(stockValue, null);
+
+  const weightGram = weightValue === ''
+    ? null
+    : toNumber(weightValue, null);
 
   return {
-    product_code: productCode
-      ? String(productCode).trim()
-      : '',
-
-    product_name: productName
-      ? String(productName).trim()
-      : '',
-
-    service_code: serviceCode
-      ? String(serviceCode).trim()
-      : '',
-
-    product_type: productType,
-
-    cost_price: costPrice,
-
-    selling_price: sellingPrice,
-
+    product_code: productCode,
+    product_name: productName,
+    service_code: serviceCode,
+    description,
     nominal,
-
+    cost_price: toNumber(costValue),
+    selling_price: toNumber(sellingValue),
+    product_type: productType,
     stock_quantity: stockQuantity,
-
+    sku: sku || null,
     weight_gram: weightGram,
-
-    sku: getField(row, ['sku'])
-      ? String(getField(row, ['sku'])).trim()
-      : null,
-
-    source_product_code: sourceProductCode
-      ? String(sourceProductCode).trim()
-      : null,
-
-    source_product_name: sourceProductName
-      ? String(sourceProductName).trim()
-      : null,
-
-    source_type: sourceType,
-
-    status: 'inactive'
+    status,
+    sort_order: toNumber(sortValue)
   };
-}
+  }
+// ==========================================
+// BAGIAN 3 — VALIDASI PRODUK
+// ==========================================
 
-// =====================================
-// VALIDASI PRODUK
-// =====================================
+async function validateImportProducts(products) {
+  const supabase = getSupabase();
 
-function validateProduct(product) {
-  const errors = [];
-
-  if (!product.product_code) {
-    errors.push('Kode produk wajib diisi.');
+  if (!Array.isArray(products) || products.length === 0) {
+    throw new Error('Tidak ada produk untuk divalidasi.');
   }
 
-  if (!product.product_name) {
-    errors.push('Nama produk wajib diisi.');
-  }
-
-  if (!product.service_code) {
-    errors.push('Kode layanan wajib diisi.');
-  }
-
-  if (!PRODUCT_TYPES.includes(product.product_type)) {
-    errors.push('Jenis produk tidak valid.');
-  }
-
-  if (
-    !Number.isFinite(product.cost_price) ||
-    product.cost_price < 0
-  ) {
-    errors.push('Harga modal tidak valid.');
-  }
-
-  if (
-    !Number.isFinite(product.selling_price) ||
-    product.selling_price < 0
-  ) {
-    errors.push('Harga jual tidak valid.');
-  }
-
-  if (
-    product.nominal !== null &&
-    (!Number.isFinite(product.nominal) ||
-      product.nominal < 0)
-  ) {
-    errors.push('Nominal tidak valid.');
-  }
-
-  if (
-    product.stock_quantity !== null &&
-    (!Number.isInteger(product.stock_quantity) ||
-      product.stock_quantity < 0)
-  ) {
-    errors.push('Jumlah stok tidak valid.');
-  }
-
-  if (
-    product.weight_gram !== null &&
-    (!Number.isInteger(product.weight_gram) ||
-      product.weight_gram < 0)
-  ) {
-    errors.push('Berat produk tidak valid.');
-  }
-
-  if (
-    product.product_type === 'physical' &&
-    product.stock_quantity === null
-  ) {
-    errors.push('Produk fisik wajib memiliki informasi stok.');
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors
-  };
-}
-
-// =====================================
-// PEMERIKSAAN LAYANAN
-// =====================================
-
-async function getValidServices(supabase, products) {
-  const serviceCodes = [
-    ...new Set(
-      products
-        .map(product => product.service_code)
-        .filter(Boolean)
-    )
-  ];
-
-  if (serviceCodes.length === 0) {
-    return new Set();
-  }
-
-  const { data, error } = await supabase
+  // Ambil daftar service_code yang tersedia
+  const { data: services, error: serviceError } = await supabase
     .from('cc_services')
-    .select('service_code')
-    .in('service_code', serviceCodes);
+    .select('service_code');
 
-  if (error) {
+  if (serviceError) {
     throw new Error(
-      'Gagal memeriksa layanan: ' + error.message
+      'Gagal mengambil daftar layanan: ' + serviceError.message
     );
   }
 
-  return new Set(
-    (data || []).map(item => item.service_code)
+  const validServices = new Set(
+    (services || []).map(item => item.service_code)
   );
-}
 
-// =====================================
-// PEMERIKSAAN KODE PRODUK DUPLIKAT
-// =====================================
+  const seenCodes = new Set();
 
-async function getExistingProductCodes(supabase, products) {
-  const productCodes = [
-    ...new Set(
-      products
-        .map(product => product.product_code)
-        .filter(Boolean)
-    )
-  ];
+  const results = [];
 
-  if (productCodes.length === 0) {
-    return new Set();
-  }
+  for (let index = 0; index < products.length; index++) {
+    const product = normalizeProduct(products[index]);
+    const errors = [];
 
-  const { data, error } = await supabase
-    .from('cc_products')
-    .select('product_code')
-    .in('product_code', productCodes);
-
-  if (error) {
-    throw new Error(
-      'Gagal memeriksa produk yang sudah ada: ' +
-      error.message
-    );
-  }
-
-  return new Set(
-    (data || []).map(item => item.product_code)
-  );
-}
-
-// =====================================
-// PEMERIKSAAN DUPLIKAT DALAM FILE
-// =====================================
-
-function findDuplicateCodes(products) {
-  const seen = new Set();
-  const duplicates = new Set();
-
-  for (const product of products) {
-    const code = product.product_code;
-
-    if (!code) continue;
-
-    if (seen.has(code)) {
-      duplicates.add(code);
-    } else {
-      seen.add(code);
+    // Kode produk
+    if (!product.product_code) {
+      errors.push('Kode produk wajib diisi.');
+    } else if (product.product_code.length > 100) {
+      errors.push('Kode produk maksimal 100 karakter.');
     }
-  }
 
-  return duplicates;
-}
+    // Nama produk
+    if (!product.product_name) {
+      errors.push('Nama produk wajib diisi.');
+    } else if (product.product_name.length > 200) {
+      errors.push('Nama produk maksimal 200 karakter.');
+    }
 
-// =====================================
-// VALIDASI SELURUH DATA IMPORT
-// =====================================
-
-async function validateImportProducts(
-  supabase,
-  products
-) {
-  const validServices = await getValidServices(
-    supabase,
-    products
-  );
-
-  const existingCodes = await getExistingProductCodes(
-    supabase,
-    products
-  );
-
-  const duplicateCodes = findDuplicateCodes(products);
-
-  return products.map(product => {
-    const validation = validateProduct(product);
-    const errors = [...validation.errors];
-
-    if (
-      product.service_code &&
-      !validServices.has(product.service_code)
-    ) {
+    // Kode layanan
+    if (!product.service_code) {
+      errors.push('Service code wajib diisi.');
+    } else if (!validServices.has(product.service_code)) {
       errors.push(
-        'Kode layanan tidak ditemukan di cc_services.'
+        `Service code "${product.service_code}" tidak ditemukan.`
       );
     }
 
-    if (
-      product.product_code &&
-      existingCodes.has(product.product_code)
-    ) {
-      errors.push(
-        'Kode produk sudah terdaftar di cc_products.'
-      );
+    // Duplikasi kode dalam file yang sama
+    if (product.product_code) {
+      if (seenCodes.has(product.product_code)) {
+        errors.push('Kode produk duplikat dalam file import.');
+      } else {
+        seenCodes.add(product.product_code);
+      }
     }
 
+    // Harga modal
     if (
-      product.product_code &&
-      duplicateCodes.has(product.product_code)
+      !Number.isFinite(product.cost_price) ||
+      product.cost_price < 0
     ) {
-      errors.push(
-        'Kode produk muncul lebih dari sekali dalam file import.'
-      );
+      errors.push('Harga modal tidak valid.');
     }
 
-    return {
+    // Harga jual
+    if (
+      !Number.isFinite(product.selling_price) ||
+      product.selling_price < 0
+    ) {
+      errors.push('Harga jual tidak valid.');
+    }
+
+    // Nominal
+    if (
+      product.nominal !== null &&
+      (
+        !Number.isFinite(product.nominal) ||
+        product.nominal < 0
+      )
+    ) {
+      errors.push('Nominal tidak valid.');
+    }
+
+    // Jenis produk
+    if (!PRODUCT_TYPES.includes(product.product_type)) {
+      errors.push('Jenis produk tidak dikenal.');
+    }
+
+    // Status produk
+    if (!['active', 'inactive'].includes(product.status)) {
+      errors.push('Status produk harus active atau inactive.');
+    }
+
+    // Stok
+    if (
+      product.stock_quantity !== null &&
+      (
+        !Number.isInteger(product.stock_quantity) ||
+        product.stock_quantity < 0
+      )
+    ) {
+      errors.push('Jumlah stok harus berupa bilangan bulat >= 0.');
+    }
+
+    // Berat
+    if (
+      product.weight_gram !== null &&
+      (
+        !Number.isInteger(product.weight_gram) ||
+        product.weight_gram < 0
+      )
+    ) {
+      errors.push('Berat produk harus berupa bilangan bulat >= 0.');
+    }
+
+    // Urutan
+    if (
+      !Number.isInteger(product.sort_order) ||
+      product.sort_order < 0
+    ) {
+      errors.push('Sort order harus berupa bilangan bulat >= 0.');
+    }
+
+    results.push({
+      row: index + 1,
       ...product,
       valid: errors.length === 0,
       errors
-    };
-  });
+    });
+  }
+
+  const validCount = results.filter(item => item.valid).length;
+  const invalidCount = results.length - validCount;
+
+  return {
+    products: results,
+    summary: {
+      total: results.length,
+      valid: validCount,
+      invalid: invalidCount
+    }
+  };
     }
 
-// =====================================
-// API DAFTAR PROVIDER DAN SUPPLIER
-// =====================================
+// ==========================================
+// BAGIAN 4 — SUMBER PRODUK
+// ==========================================
 
-async function getImportSources(supabase, res) {
-  // Ambil daftar provider
-  const { data: providers, error: providerError } =
-    await supabase
+async function getImportSources() {
+  const supabase = getSupabase();
+
+  const [providerResult, supplierResult] = await Promise.all([
+    supabase
       .from('cc_providers')
       .select(`
         id,
@@ -621,20 +529,9 @@ async function getImportSources(supabase, res) {
         provider_type,
         status
       `)
-      .order('provider_name', { ascending: true });
+      .order('provider_name', { ascending: true }),
 
-  if (providerError) {
-    return sendError(
-      res,
-      500,
-      'Gagal mengambil daftar provider.',
-      providerError.message
-    );
-  }
-
-  // Ambil daftar supplier
-  const { data: suppliers, error: supplierError } =
-    await supabase
+    supabase
       .from('cc_suppliers')
       .select(`
         id,
@@ -643,180 +540,240 @@ async function getImportSources(supabase, res) {
         supplier_type,
         status
       `)
-      .order('supplier_name', { ascending: true });
+      .order('supplier_name', { ascending: true })
+  ]);
 
-  if (supplierError) {
-    return sendError(
-      res,
-      500,
-      'Gagal mengambil daftar supplier.',
-      supplierError.message
+  if (providerResult.error) {
+    throw new Error(
+      'Gagal mengambil data provider: ' +
+      providerResult.error.message
     );
   }
 
-  return res.status(200).json({
-    success: true,
+  if (supplierResult.error) {
+    throw new Error(
+      'Gagal mengambil data supplier: ' +
+      supplierResult.error.message
+    );
+  }
 
-    providers: providers || [],
+  return {
+    providers: providerResult.data || [],
+    suppliers: supplierResult.data || []
+  };
+}
 
-    suppliers: suppliers || []
-  });
-        }
 
-// =====================================
-// API PREVIEW IMPORT
-// =====================================
+// ==========================================
+// VALIDASI SUMBER IMPORT
+// ==========================================
 
-async function previewImport(req, res, supabase) {
-  try {
-    const upload = multer({
-      storage: multer.memoryStorage(),
-      limits: {
-        fileSize: 5 * 1024 * 1024,
-        files: 1
-      }
-    }).single('file');
+async function validateImportSource(sourceType, sourceId) {
+  const supabase = getSupabase();
 
-    await new Promise((resolve, reject) => {
-      upload(req, res, error => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+  if (!SOURCE_TYPES.includes(sourceType)) {
+    throw new Error('Jenis sumber import tidak valid.');
+  }
 
-    const sourceType = String(
-      req.body.source_type || ''
-    ).toLowerCase();
+  // Produk internal tidak membutuhkan provider/supplier
+  if (sourceType === 'internal') {
+    return {
+      source_type: 'internal',
+      source_id: null,
+      source_name: 'Internal DIGITEK'
+    };
+  }
 
-    const importMethod = String(
-      req.body.import_method || ''
-    ).toLowerCase();
+  if (!sourceId) {
+    throw new Error(
+      'Silakan pilih provider atau supplier terlebih dahulu.'
+    );
+  }
 
-    if (!SOURCE_TYPES.includes(sourceType)) {
-      return sendError(
-        res,
-        400,
-        'Jenis sumber produk tidak valid.'
+  if (sourceType === 'provider') {
+    const { data, error } = await supabase
+      .from('cc_providers')
+      .select('id, provider_code, provider_name, status')
+      .eq('id', sourceId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        'Gagal memeriksa provider: ' + error.message
       );
     }
 
+    if (!data) {
+      throw new Error('Provider tidak ditemukan.');
+    }
+
+    if (data.status !== 'active') {
+      throw new Error('Provider sedang tidak aktif.');
+    }
+
+    return {
+      source_type: 'provider',
+      source_id: data.id,
+      source_name: data.provider_name
+    };
+  }
+
+  if (sourceType === 'supplier') {
+    const { data, error } = await supabase
+      .from('cc_suppliers')
+      .select('id, supplier_code, supplier_name, status')
+      .eq('id', sourceId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(
+        'Gagal memeriksa supplier: ' + error.message
+      );
+    }
+
+    if (!data) {
+      throw new Error('Supplier tidak ditemukan.');
+    }
+
+    if (data.status !== 'active') {
+      throw new Error('Supplier sedang tidak aktif.');
+    }
+
+    return {
+      source_type: 'supplier',
+      source_id: data.id,
+      source_name: data.supplier_name
+    };
+  }
+
+  throw new Error('Sumber import tidak dikenali.');
+      }
+
+// ==========================================
+// BAGIAN 5 — PREVIEW IMPORT
+// ==========================================
+
+async function previewImport(req, res) {
+  try {
+    const sourceType = String(
+      req.body.source_type || ''
+    ).trim().toLowerCase();
+
+    const importMethod = String(
+      req.body.import_method || ''
+    ).trim().toLowerCase();
+
+    const sourceId = String(
+      req.body.source_id || ''
+    ).trim();
+
+    // Periksa metode import
     if (!IMPORT_METHODS.includes(importMethod)) {
       return sendError(
         res,
         400,
-        'Metode import tidak valid.'
+        'Metode import tidak didukung.'
       );
     }
 
-    if (!req.file) {
+    // Periksa sumber produk
+    const source = await validateImportSource(
+      sourceType,
+      sourceId
+    );
+
+    // Periksa file
+    if (!req.file || !req.file.buffer) {
       return sendError(
         res,
         400,
-        'Silakan pilih file import terlebih dahulu.'
+        'Silakan pilih file untuk diimport.'
       );
     }
 
+    // Baca file
     const rawProducts = parseImportFile(
-      req.file,
+      req.file.buffer,
       importMethod
     );
 
-    if (!Array.isArray(rawProducts) || rawProducts.length === 0) {
-      return sendError(
-        res,
-        400,
-        'File tidak berisi data produk.'
-      );
-    }
-
-    if (rawProducts.length > MAX_ROWS) {
-      return sendError(
-        res,
-        400,
-        `Maksimal ${MAX_ROWS} produk dalam satu import.`
-      );
-    }
-
-    const normalizedProducts = rawProducts.map(row =>
-      normalizeProduct(row, sourceType)
+    // Validasi produk
+    const validation = await validateImportProducts(
+      rawProducts
     );
 
-    const previewProducts = await validateImportProducts(
-      supabase,
-      normalizedProducts
-    );
-
-    const validCount = previewProducts.filter(
-      product => product.valid
-    ).length;
-
-    const invalidCount = previewProducts.length - validCount;
-
+    // Siapkan hasil preview
     return res.status(200).json({
       success: true,
-      message: 'Preview import berhasil diproses.',
-
-      summary: {
-        total_products: previewProducts.length,
-        valid_products: validCount,
-        invalid_products: invalidCount
-      },
-
-      products: previewProducts
+      message: 'Preview import berhasil dibuat.',
+      source,
+      import_method: importMethod,
+      summary: validation.summary,
+      products: validation.products
     });
 
   } catch (error) {
-    console.error('PREVIEW IMPORT ERROR:', error);
+    console.error('PRODUCT IMPORT PREVIEW ERROR:', error);
 
     return sendError(
       res,
-      500,
-      'Gagal memproses preview import.',
-      error.message
+      400,
+      error.message || 'Gagal membuat preview import.'
     );
   }
-}
+  }
 
-// =====================================
-// API COMMIT IMPORT
-// =====================================
+// ==========================================
+// BAGIAN 6 — COMMIT IMPORT
+// ==========================================
 
-async function commitImport(req, res, supabase) {
+async function commitImport(req, res) {
+  const supabase = getSupabase();
+
+  const startedAt = new Date().toISOString();
   const batchId = crypto.randomUUID();
 
-  let logCreated = false;
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
 
-  const sourceType = String(
-    req.body?.source_type || ''
-  ).toLowerCase();
-
-  const sourceId = req.body?.source_id || null;
-
-  const products = req.body?.products;
-
-  const summary = {
-    total_products: Array.isArray(products)
-      ? products.length
-      : 0,
-    imported_products: 0,
-    skipped_products: 0,
-    failed_products: 0
-  };
+  const errorDetails = [];
 
   try {
-    if (!SOURCE_TYPES.includes(sourceType)) {
+    const sourceType = String(
+      req.body.source_type || ''
+    ).trim().toLowerCase();
+
+    const importMethod = String(
+      req.body.import_method || ''
+    ).trim().toLowerCase();
+
+    const sourceId = String(
+      req.body.source_id || ''
+    ).trim();
+
+    const products = req.body.products;
+
+    // Periksa metode import
+    if (!IMPORT_METHODS.includes(importMethod)) {
       return sendError(
         res,
         400,
-        'Jenis sumber produk tidak valid.'
+        'Metode import tidak didukung.'
       );
     }
+
+    // Periksa sumber import
+    const source = await validateImportSource(
+      sourceType,
+      sourceId
+    );
 
     if (!Array.isArray(products) || products.length === 0) {
       return sendError(
         res,
         400,
-        'Tidak ada produk untuk diimpor.'
+        'Tidak ada produk untuk diproses.'
       );
     }
 
@@ -828,274 +785,232 @@ async function commitImport(req, res, supabase) {
       );
     }
 
-    const sourceTable =
-      sourceType === 'provider'
-        ? 'cc_providers'
-        : sourceType === 'supplier'
-          ? 'cc_suppliers'
-          : null;
-
-    const sourceColumn =
-      sourceType === 'provider'
-        ? 'provider_id'
-        : sourceType === 'supplier'
-          ? 'supplier_id'
-          : null;
-
-    // Periksa sumber jika provider atau supplier
-    if (sourceTable) {
-      if (!sourceId) {
-        return sendError(
-          res,
-          400,
-          'Provider atau supplier belum dipilih.'
-        );
-      }
-
-      const { data: source, error: sourceError } =
-        await supabase
-          .from(sourceTable)
-          .select('id')
-          .eq('id', sourceId)
-          .maybeSingle();
-
-      if (sourceError || !source) {
-        return sendError(
-          res,
-          400,
-          'Provider atau supplier tidak ditemukan.'
-        );
-      }
-    }
-
-    // Buat catatan batch import
-    const { error: logError } = await supabase
-      .from('cc_product_import_logs')
-      .insert({
-        import_batch_id: batchId,
-        source_type: sourceType,
-        source_name: sourceId,
-        import_method: 'manual',
-        total_products: products.length,
-        imported_products: 0,
-        skipped_products: 0,
-        failed_products: 0,
-        status: 'processing',
-        started_at: new Date().toISOString()
-      });
-
-    if (logError) {
-      throw new Error(
-        'Gagal membuat log import: ' + logError.message
-      );
-    }
-
-    logCreated = true;
-
-    // Periksa ulang semua produk sebelum disimpan
-    const normalizedProducts = products.map(product =>
-      normalizeProduct(product, sourceType)
+    // Validasi ulang seluruh data dari server
+    const validation = await validateImportProducts(
+      products
     );
 
-    const checkedProducts = await validateImportProducts(
-      supabase,
-      normalizedProducts
-    );
+    for (const product of validation.products) {
 
-    for (let i = 0; i < checkedProducts.length; i++) {
-      const product = checkedProducts[i];
-
+      // Produk tidak valid dilewati
       if (!product.valid) {
-        summary.skipped_products++;
+        skipped++;
+
+        errorDetails.push({
+          row: product.row,
+          product_code: product.product_code,
+          status: 'skipped',
+          errors: product.errors
+        });
+
         continue;
       }
 
-      // Simpan produk utama
-      const productData = {
-        product_code: product.product_code,
-        product_name: product.product_name,
-        service_code: product.service_code,
-        product_type: product.product_type,
-        description: null,
-        nominal: product.nominal,
-        cost_price: product.cost_price,
-        selling_price: product.selling_price,
-        stock_quantity: product.stock_quantity,
-        sku: product.sku,
-        weight_gram: product.weight_gram,
-        source_type: sourceType,
-        status: 'inactive',
-        sort_order: i + 1,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
+      try {
+        // Periksa apakah kode produk sudah ada
+        const { data: existing, error: checkError } =
+          await supabase
+            .from('cc_products')
+            .select('id')
+            .eq('product_code', product.product_code)
+            .maybeSingle();
 
-      const { data: savedProduct, error: productError } =
-        await supabase
-          .from('cc_products')
-          .insert(productData)
-          .select('id')
-          .single();
+        if (checkError) {
+          throw new Error(checkError.message);
+        }
 
-      if (productError || !savedProduct) {
-        summary.failed_products++;
-        continue;
-      }
+        if (existing) {
+          skipped++;
 
-      // Simpan hubungan produk dengan sumbernya
-      if (sourceColumn && sourceId) {
-        const sourceData = {
-          product_id: savedProduct.id,
-          [sourceColumn]: sourceId,
-          source_product_code:
-            product.source_product_code || product.product_code,
-          source_product_name:
-            product.source_product_name || product.product_name,
+          errorDetails.push({
+            row: product.row,
+            product_code: product.product_code,
+            status: 'skipped',
+            errors: ['Kode produk sudah terdaftar.']
+          });
+
+          continue;
+        }
+
+        const now = new Date().toISOString();
+
+        // Masukkan produk
+        const productData = {
+          product_code: product.product_code,
+          product_name: product.product_name,
+          service_code: product.service_code,
+          description: product.description || null,
+          nominal: product.nominal,
+          selling_price: product.selling_price,
           cost_price: product.cost_price,
-          stock_available: product.stock_quantity,
+          product_type: product.product_type,
+          stock_quantity: product.stock_quantity,
+          sku: product.sku,
+          weight_gram: product.weight_gram,
+          source_type: sourceType,
+          status: product.status,
+          sort_order: product.sort_order,
+          created_at: now,
+          updated_at: now
+        };
+
+        const { data: insertedProduct, error: insertError } =
+          await supabase
+            .from('cc_products')
+            .insert(productData)
+            .select('id')
+            .single();
+
+        if (insertError) {
+          throw new Error(insertError.message);
+        }
+
+        // Buat hubungan produk dengan sumbernya
+        const sourceData = {
+          product_id: insertedProduct.id,
+          provider_id: sourceType === 'provider'
+            ? source.source_id
+            : null,
+          supplier_id: sourceType === 'supplier'
+            ? source.source_id
+            : null,
+          source_product_code: product.product_code,
+          source_product_name: product.product_name,
+          cost_price: product.cost_price,
           is_primary: true,
-          status: 'inactive',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          status: 'active',
+          created_at: now,
+          updated_at: now
         };
 
         const { error: mappingError } = await supabase
           .from('cc_product_sources')
           .insert(sourceData);
 
+        // Jika hubungan sumber gagal, hapus produk yang baru dibuat
         if (mappingError) {
-          // Hapus produk utama jika mapping sumber gagal
           await supabase
             .from('cc_products')
             .delete()
-            .eq('id', savedProduct.id);
+            .eq('id', insertedProduct.id);
 
-          summary.failed_products++;
-          continue;
-        }
-      }
-
-      summary.imported_products++;
-    }
-
-    const finalStatus =
-      summary.failed_products > 0
-        ? (
-            summary.imported_products > 0 ||
-            summary.skipped_products > 0
-              ? 'partial'
-              : 'failed'
-          )
-        : (
-            summary.imported_products > 0
-              ? 'success'
-              : 'failed'
+          throw new Error(
+            'Gagal menyimpan hubungan sumber produk: ' +
+            mappingError.message
           );
+        }
 
-    // Perbarui log batch
-    const { error: updateLogError } = await supabase
-      .from('cc_product_import_logs')
-      .update({
-        imported_products: summary.imported_products,
-        skipped_products: summary.skipped_products,
-        failed_products: summary.failed_products,
-        status: finalStatus,
-        completed_at: new Date().toISOString()
-      })
-      .eq('import_batch_id', batchId);
+        imported++;
 
-    if (updateLogError) {
-      console.error('UPDATE IMPORT LOG ERROR:', updateLogError);
+      } catch (rowError) {
+        failed++;
+
+        errorDetails.push({
+          row: product.row,
+          product_code: product.product_code,
+          status: 'failed',
+          errors: [rowError.message]
+        });
+      }
     }
 
-    await writeControlCenterLog(
-      'PRODUCT_IMPORT',
-      `Import ${sourceType}: ${summary.imported_products} produk berhasil.`,
-      {
+    // Tentukan status batch
+    let batchStatus = 'success';
+
+    if (failed > 0 || skipped > 0) {
+      batchStatus = imported > 0 ? 'partial' : 'failed';
+    }
+
+    const completedAt = new Date().toISOString();
+
+    // Simpan riwayat import
+    const { error: logError } = await supabase
+      .from('cc_product_import_logs')
+      .insert({
         import_batch_id: batchId,
-        ...summary,
-        status: finalStatus
+        source_type: sourceType,
+        source_name: source.source_name,
+        import_method: importMethod,
+        total_count: products.length,
+        imported_count: imported,
+        skipped_count: skipped,
+        failed_count: failed,
+        status: batchStatus,
+        error_details: errorDetails,
+        started_at: startedAt,
+        completed_at: completedAt,
+        created_at: completedAt
+      });
+
+    if (logError) {
+      console.error('IMPORT HISTORY ERROR:', logError);
+    }
+
+    // Catat aktivitas Control Center
+    await writeControlCenterLog({
+      action: 'product_import',
+      module: 'product_management',
+      description: `Import ${imported} produk dari ${source.source_name}.`,
+      metadata: {
+        batch_id: batchId,
+        source_type: sourceType,
+        source_name: source.source_name,
+        import_method: importMethod,
+        total: products.length,
+        imported,
+        skipped,
+        failed
       }
-    );
+    });
 
     return res.status(200).json({
-      success: summary.imported_products > 0,
+      success: true,
       message: 'Proses import selesai.',
-      import_batch_id: batchId,
-      status: finalStatus,
-      summary
+      batch_id: batchId,
+      summary: {
+        total: products.length,
+        imported,
+        skipped,
+        failed,
+        status: batchStatus
+      },
+      errors: errorDetails
     });
 
   } catch (error) {
-    console.error('COMMIT IMPORT ERROR:', error);
-
-    if (logCreated) {
-      await supabase
-        .from('cc_product_import_logs')
-        .update({
-          imported_products: summary.imported_products,
-          skipped_products: summary.skipped_products,
-          failed_products: summary.failed_products,
-          status: 'failed',
-          completed_at: new Date().toISOString(),
-          error_details: {
-            message: error.message
-          }
-        })
-        .eq('import_batch_id', batchId);
-    }
+    console.error('PRODUCT IMPORT COMMIT ERROR:', error);
 
     return sendError(
       res,
-      500,
-      'Proses import gagal.',
-      error.message
+      400,
+      error.message || 'Gagal memproses import produk.'
     );
   }
-      }
+            }
 
-// =====================================
-// API RIWAYAT IMPORT
-// =====================================
+// ==========================================
+// BAGIAN 7 — RIWAYAT IMPORT
+// ==========================================
 
-async function getImportHistory(supabase, res) {
+async function getImportHistory(req, res) {
   try {
+    const supabase = getSupabase();
+
     const { data, error } = await supabase
       .from('cc_product_import_logs')
-      .select(`
-        id,
-        import_batch_id,
-        source_type,
-        source_name,
-        import_method,
-        total_products,
-        imported_products,
-        skipped_products,
-        failed_products,
-        status,
-        error_details,
-        started_at,
-        completed_at,
-        created_at
-      `)
-      .order('created_at', {
-        ascending: false
-      })
+      .select('*')
+      .order('created_at', { ascending: false })
       .limit(50);
 
     if (error) {
-      return sendError(
-        res,
-        500,
-        'Gagal mengambil riwayat import.',
-        error.message
+      throw new Error(
+        'Gagal mengambil riwayat import: ' + error.message
       );
     }
 
     return res.status(200).json({
       success: true,
-      total: (data || []).length,
-      history: data || []
+      logs: data || []
     });
 
   } catch (error) {
@@ -1104,127 +1019,95 @@ async function getImportHistory(supabase, res) {
     return sendError(
       res,
       500,
-      'Terjadi kesalahan saat mengambil riwayat import.',
-      error.message
+      error.message || 'Gagal mengambil riwayat import.'
     );
   }
 }
 
-// =====================================
-// HANDLER UTAMA PRODUCT IMPORT
-// =====================================
 
-export default async function controlCenterProductImport(
-  req,
-  res
-) {
-  return controlCenterAuth(req, res, async () => {
-    try {
-      // Periksa konfigurasi Supabase
-      const supabaseUrl = process.env.SUPABASE_URL;
-      const supabaseKey =
-        process.env.SUPABASE_SERVICE_ROLE_KEY;
+// ==========================================
+// BAGIAN 7 — ENDPOINT API
+// ==========================================
 
-      if (!supabaseUrl || !supabaseKey) {
-        return sendError(
-          res,
-          500,
-          'Konfigurasi Supabase belum lengkap.'
-        );
-      }
+async function controlCenterProductImport(req, res) {
+  const endpoint = getEndpointPath(req);
 
-      const supabase = createClient(
-        supabaseUrl,
-        supabaseKey
-      );
+  try {
 
-      // Ambil endpoint tanpa query string
-      const pathname = req.originalUrl
-        .split('?')[0]
-        .replace(/\/+$/, '');
+    // GET — Daftar sumber import
+    if (
+      req.method === 'GET' &&
+      endpoint.endsWith('/sources')
+    ) {
+      const sources = await getImportSources();
 
-      const method = req.method.toUpperCase();
+      return res.status(200).json({
+        success: true,
+        providers: sources.providers,
+        suppliers: sources.suppliers
+      });
+    }
 
-      // =================================
-      // GET DAFTAR PROVIDER DAN SUPPLIER
-      // GET /api/cc-product-import/sources
-      // =================================
-
-      if (
-        method === 'GET' &&
-        pathname.endsWith('/sources')
-      ) {
-        return await getImportSources(
-          supabase,
-          res
-        );
-      }
-
-      // =================================
-      // GET RIWAYAT IMPORT
-      // GET /api/cc-product-import/history
-      // =================================
-
-      if (
-        method === 'GET' &&
-        pathname.endsWith('/history')
-      ) {
-        return await getImportHistory(
-          supabase,
-          res
-        );
-      }
-
-      // =================================
-      // POST PREVIEW IMPORT
-      // POST /api/cc-product-import/preview
-      // =================================
-
-      if (
-        method === 'POST' &&
-        pathname.endsWith('/preview')
-      ) {
-        return await previewImport(
-          req,
-          res,
-          supabase
-        );
-      }
-
-      // =================================
-      // POST COMMIT IMPORT
-      // POST /api/cc-product-import/commit
-      // =================================
-
-      if (
-        method === 'POST' &&
-        pathname.endsWith('/commit')
-      ) {
-        return await commitImport(
-          req,
-          res,
-          supabase
-        );
-      }
-
-      return sendError(
+    // POST — Preview import
+    if (
+      req.method === 'POST' &&
+      endpoint.endsWith('/preview')
+    ) {
+      return upload.single('file')(
+        req,
         res,
-        404,
-        'Endpoint import tidak ditemukan.'
-      );
+        async (uploadError) => {
+          if (uploadError) {
+            return sendError(
+              res,
+              400,
+              uploadError.message || 'Gagal mengunggah file.'
+            );
+          }
 
-    } catch (error) {
-      console.error(
-        'CONTROL CENTER PRODUCT IMPORT ERROR:',
-        error
-      );
-
-      return sendError(
-        res,
-        500,
-        'Terjadi kesalahan pada sistem import.',
-        error.message
+          await previewImport(req, res);
+        }
       );
     }
-  });
+
+    // POST — Commit import
+    if (
+      req.method === 'POST' &&
+      endpoint.endsWith('/commit')
+    ) {
+      return await commitImport(req, res);
     }
+
+    // GET — Riwayat import
+    if (
+      req.method === 'GET' &&
+      endpoint.endsWith('/history')
+    ) {
+      return await getImportHistory(req, res);
+    }
+
+    return sendError(
+      res,
+      404,
+      'Endpoint Product Import tidak ditemukan.'
+    );
+
+  } catch (error) {
+    console.error('CONTROL CENTER PRODUCT IMPORT ERROR:', error);
+
+    return sendError(
+      res,
+      500,
+      error.message || 'Terjadi kesalahan pada Product Import.'
+    );
+  }
+}
+
+
+// ==========================================
+// EXPORT HANDLER
+// ==========================================
+
+export default controlCenterProductImport;
+
+

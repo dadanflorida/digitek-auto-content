@@ -980,21 +980,28 @@ if (mappingError) {
     }
 
     // Catat aktivitas Control Center
-    await writeControlCenterLog({
-      action: 'product_import',
-      module: 'product_management',
-      description: `Import ${imported} produk dari ${source.source_name}.`,
-      metadata: {
-        batch_id: batchId,
-        source_type: sourceType,
-        source_name: source.source_name,
-        import_method: importMethod,
-        total: products.length,
-        imported,
-        skipped,
-        failed
-      }
-    });
+try {
+  await writeControlCenterLog({
+    action: 'product_import',
+    module: 'product_management',
+    description: `Import ${imported} produk dari ${source.source_name}.`,
+    metadata: {
+      batch_id: batchId,
+      source_type: sourceType,
+      source_name: source.source_name,
+      import_method: importMethod,
+      total: products.length,
+      imported,
+      skipped,
+      failed
+    }
+  });
+} catch (logError) {
+  console.error(
+    'CONTROL CENTER LOG ERROR:',
+    logError
+  );
+}
 
     return res.status(200).json({
       success: true,

@@ -82,7 +82,13 @@ app.all('/api/cc-transactions', controlCenterTransactions);
 app.all('/api/cc-logs', controlCenterLogs);
 app.all('/api/cc-settings', controlCenterSettings);
 app.all('/api/cc-sync-store', controlCenterSyncStore);
-app.use('/api/cc-product-import', controlCenterAuth, controlCenterProductImport);
+app.all('/api/cc-product-import/sources', controlCenterAuth, controlCenterProductImport);
+
+app.all('/api/cc-product-import/preview', controlCenterAuth, controlCenterProductImport);
+
+app.all('/api/cc-product-import/commit', controlCenterAuth, controlCenterProductImport);
+
+app.all('/api/cc-product-import/history', controlCenterAuth, controlCenterProductImport);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';

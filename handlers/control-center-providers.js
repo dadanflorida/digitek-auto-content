@@ -327,9 +327,16 @@ const name = provider_name.trim();
 }
 
         if (description !== undefined) {
-          updates.description =
-            String(description).trim() || null;
-        }
+  if (typeof description !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Deskripsi harus berupa teks.'
+    });
+  }
+
+  updates.description =
+    description.trim() || null;
+}
 
         if (Object.keys(updates).length === 0) {
           return res.status(400).json({

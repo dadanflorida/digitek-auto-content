@@ -298,6 +298,21 @@ if (api_base_url !== undefined && api_base_url !== null) {
 }
 
 const code = provider_code.trim().toUpperCase();
+
+if (!code) {
+  return res.status(400).json({
+    success: false,
+    message: 'Kode provider tidak boleh kosong.'
+  });
+}
+
+if (code.length > 50) {
+  return res.status(400).json({
+    success: false,
+    message: 'Kode provider maksimal 50 karakter.'
+  });
+}
+          
           if (!/^[A-Z0-9_-]+$/.test(code)) {
             return res.status(400).json({
               success: false,

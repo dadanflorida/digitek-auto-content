@@ -348,6 +348,12 @@ if (existingCode) {
 }
 
 const name = provider_name.trim();
+          if (name.length > 100) {
+  return res.status(400).json({
+    success: false,
+    message: 'Nama provider maksimal 100 karakter.'
+  });
+          }
           if (!name) {
             return res.status(400).json({
               success: false,

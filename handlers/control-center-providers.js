@@ -56,12 +56,7 @@ if (
     message: 'Kode dan nama provider wajib diisi dalam format teks.'
   });
 }
-          return res.status(400).json({
-            success: false,
-            message: 'Kode dan nama provider wajib diisi.'
-          });
-        }
-
+          
         const code = provider_code.trim().toUpperCase();
 
         if (!/^[A-Z0-9_-]+$/.test(code)) {

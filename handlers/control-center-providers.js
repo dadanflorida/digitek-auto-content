@@ -204,8 +204,14 @@ if (existingProvider) {
         const updates = {};
 
         if (provider_code !== undefined) {
-          const code = String(provider_code).trim().toUpperCase();
+          if (typeof provider_code !== 'string') {
+  return res.status(400).json({
+    success: false,
+    message: 'Kode provider harus berupa teks.'
+  });
+}
 
+const code = provider_code.trim().toUpperCase();
           if (!/^[A-Z0-9_-]+$/.test(code)) {
             return res.status(400).json({
               success: false,

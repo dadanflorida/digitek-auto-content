@@ -136,118 +136,92 @@ footer {
 
   <div class="grid">
 
-    <div class="card" id="server-monitor">
-  <div class="icon">🖥️</div>
-  <h3>Server Monitoring</h3>
+    <div class="card" onclick="location.href='/control-center-providers.html'" style="cursor:pointer;">
+      <div class="icon">🔌</div>
+      <h3>Provider Management</h3>
+      <p>Pendaftaran dan pengelolaan provider API DIGITEK.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
 
-  <p>Status:
-    <strong id="server-status">Memeriksa...</strong>
-  </p>
+    <div class="card" onclick="location.href='/control-center-api-config.html'" style="cursor:pointer;">
+      <div class="icon">🔐</div>
+      <h3>API Configuration</h3>
+      <p>Pengaturan endpoint, autentikasi, dan konfigurasi API provider.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
 
-  <p>Node.js:
-    <strong id="node-version">-</strong>
-  </p>
-
-  <p>Uptime:
-    <strong id="server-uptime">-</strong>
-  </p>
-
-  <p>RAM:
-    <strong id="server-memory">-</strong>
-  </p>
-
-  <p>Pemeriksaan:
-    <strong id="server-checked">-</strong>
-  </p>
-</div>
+    <div class="card" onclick="location.href='/control-center-servers.html'" style="cursor:pointer;">
+      <div class="icon">🖥️</div>
+      <h3>Server Management</h3>
+      <p>Pengelolaan server provider dan koneksi API.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
 
     <div class="card" onclick="location.href='/control-center-services.html'" style="cursor:pointer;">
-  <div class="icon">🔌</div>
-  <h3>Service Management</h3>
-  <p>Pengelolaan layanan dan provider.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
-
-    <div class="card"
-     onclick="location.href='/control-center-providers.html'"
-     style="cursor:pointer;">
-  <div class="icon">🔌</div>
-  <h3>Provider Management</h3>
-  <p>Pendaftaran dan pengelolaan provider API DIGITEK.</p>
-  <span class="status">BUKA MODUL →</span>
+      <div class="icon">🧩</div>
+      <h3>Service Management</h3>
+      <p>Pengelolaan layanan yang disediakan oleh DIGITEK.</p>
+      <span class="status">BUKA MODUL →</span>
     </div>
 
-    <div class="card"
-     onclick="location.href='/control-center-servers.html'"
-     style="cursor:pointer;">
-  <div class="icon">🖥️</div>
-  <h3>Server Management</h3>
-  <p>Pengelolaan server provider dan koneksi API.</p>
-  <span class="status">BUKA MODUL →</span>
+    <div class="card" onclick="location.href='/control-center-products.html'" style="cursor:pointer;">
+      <div class="icon">📦</div>
+      <h3>Product Management</h3>
+      <p>Monitoring dan pengelolaan katalog produk.</p>
+      <span class="status">BUKA MODUL →</span>
     </div>
 
-    <div class="card"
-     onclick="location.href='/control-center-routing.html'"
-     style="cursor:pointer;">
-  <div class="icon">🔀</div>
-  <h3>Routing System</h3>
-  <p>Pengaturan jalur layanan dan provider.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
-
-    <div class="card"
-     onclick="location.href='/control-center-products.html'"
-     style="cursor:pointer;">
-  <div class="icon">📦</div>
-  <h3>Product Management</h3>
-  <p>Monitoring dan pengelolaan katalog produk.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
-
-    <div class="card"
-     onclick="location.href='/control-center-import.html'"
-     style="cursor:pointer;">
-  <div class="icon">📥</div>
-  <h3>Product Import</h3>
-  <p>Import katalog produk dari provider, supplier, dan sumber internal.</p>
-  <span class="status">BUKA MODUL →</span>
+    <div class="card" onclick="location.href='/control-center-import.html'" style="cursor:pointer;">
+      <div class="icon">📥</div>
+      <h3>Product Import</h3>
+      <p>Import katalog produk dari provider, supplier, dan sumber internal.</p>
+      <span class="status">BUKA MODUL →</span>
     </div>
 
-    <div class="card"
-     onclick="location.href='/control-center-pricing.html'"
-     style="cursor:pointer;">
-  <div class="icon">💰</div>
-  <h3>Pricing Management</h3>
-  <p>Pengaturan harga dan margin produk.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
-
-    <div class="card"
-     onclick="location.href='/control-center-transactions.html'"
-     style="cursor:pointer;">
-  <div class="icon">📋</div>
-  <h3>Transaction Monitor</h3>
-  <p>Monitoring transaksi sistem.</p>
-  <span class="status">BUKA MODUL →</span>
+    <div class="card" onclick="location.href='/control-center-routing.html'" style="cursor:pointer;">
+      <div class="icon">🔀</div>
+      <h3>Routing System</h3>
+      <p>Pengaturan jalur layanan dan provider.</p>
+      <span class="status">BUKA MODUL →</span>
     </div>
-    
-    <div class="card"
-     onclick="location.href='/control-center-logs.html'"
-     style="cursor:pointer;">
-  <div class="icon">📊</div>
-  <h3>System Logs</h3>
-  <p>Catatan aktivitas dan log sistem.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
 
-    <div class="card"
-     onclick="location.href='/control-center-settings.html'"
-     style="cursor:pointer;">
-  <div class="icon">⚙️</div>
-  <h3>System Settings</h3>
-  <p>Pengaturan konfigurasi Control Center.</p>
-  <span class="status">BUKA MODUL →</span>
-</div>
+    <div class="card" onclick="location.href='/control-center-pricing.html'" style="cursor:pointer;">
+      <div class="icon">💰</div>
+      <h3>Pricing Management</h3>
+      <p>Pengaturan harga dan margin produk.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
+
+    <div class="card" onclick="location.href='/control-center-transactions.html'" style="cursor:pointer;">
+      <div class="icon">📋</div>
+      <h3>Transaction Monitor</h3>
+      <p>Monitoring transaksi sistem.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
+
+    <div class="card" onclick="location.href='/control-center-logs.html'" style="cursor:pointer;">
+      <div class="icon">📊</div>
+      <h3>System Logs</h3>
+      <p>Catatan aktivitas dan log sistem.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
+
+    <div class="card" onclick="location.href='/control-center-settings.html'" style="cursor:pointer;">
+      <div class="icon">⚙️</div>
+      <h3>System Settings</h3>
+      <p>Pengaturan konfigurasi Control Center.</p>
+      <span class="status">BUKA MODUL →</span>
+    </div>
+
+    <div class="card" id="server-monitor">
+      <div class="icon">📡</div>
+      <h3>Server Monitoring</h3>
+      <p>Status: <strong id="server-status">Memeriksa...</strong></p>
+      <p>Node.js: <strong id="node-version">-</strong></p>
+      <p>Uptime: <strong id="server-uptime">-</strong></p>
+      <p>RAM: <strong id="server-memory">-</strong></p>
+      <p>Pemeriksaan: <strong id="server-checked">-</strong></p>
+    </div>
 
   </div>
 

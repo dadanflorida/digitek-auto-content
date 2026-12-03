@@ -59,6 +59,13 @@ if (
           
         const code = provider_code.trim().toUpperCase();
 
+        if (!code) {
+  return res.status(400).json({
+    success: false,
+    message: 'Kode provider tidak boleh kosong.'
+  });
+        }
+
         if (!/^[A-Z0-9_-]+$/.test(code)) {
           return res.status(400).json({
             success: false,

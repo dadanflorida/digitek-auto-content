@@ -251,12 +251,10 @@ th {
         </div>
 
         <div>
-          <label>Nama Provider *</label>
-          <input
-            type="text"
-            id="provider_name"
-            placeholder="Contoh: HAYBI"
-            required>
+          <label>Pilih Provider *</label>
+          <select id="provider_name" required>
+            <option value="">Memuat daftar provider...</option>
+          </select>
         </div>
 
         <div>
@@ -358,8 +356,11 @@ th {
 
 <script>
 const API = '/api/cc-servers';
+const PROVIDER_API = '/api/cc-providers';
 
 const form = document.getElementById('serverForm');
+const providerSelect = document.getElementById('provider_name');
+let providersLoaded = false;
 const message = document.getElementById('message');
 const submitBtn = document.getElementById('submitBtn');
 const serverTable = document.getElementById('serverTable');
@@ -367,6 +368,54 @@ const serverTable = document.getElementById('serverTable');
 function showMessage(text, type) {
   message.textContent = text;
   message.className = 'message ' + type;
+}
+
+async function loadProviders() {
+  providerSelect.innerHTML = '<option value="">Memuat daftar provider...</option>';
+  providerSelect.disabled = true;
+
+  try {
+    const response = await fetch(PROVIDER_API, {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Gagal membaca daftar provider.');
+    }
+
+    const providers = result.providers || [];
+
+    if (!providers.length) {
+      providerSelect.innerHTML = '<option value="">Belum ada provider terdaftar</option>';
+      return;
+    }
+
+    providerSelect.innerHTML = '<option value="">-- Pilih Provider --</option>' +
+      providers.map(provider => {
+        const code = escapeHTML(provider.provider_code);
+        const name = escapeHTML(provider.provider_name);
+        const status = escapeHTML(provider.status);
+        return '<option value="' + code + '">' +
+          name + ' (' + code + ') — ' + status.toUpperCase() +
+          '</option>';
+      }).join('');
+
+    providersLoaded = true;
+    providerSelect.disabled = false;
+
+  } catch (error) {
+    providerSelect.innerHTML = '<option value="">Gagal memuat provider — refresh halaman</option>';
+    showMessage(error.message, 'error');
+  }
 }
 
 async function loadServers() {
@@ -457,6 +506,11 @@ function escapeHTML(value) {
 form.addEventListener('submit', async function(event) {
   event.preventDefault();
 
+  if (!providersLoaded || !providerSelect.value) {
+    showMessage('Pilih provider yang sudah terdaftar terlebih dahulu.', 'error');
+    return;
+  }
+
   submitBtn.disabled = true;
   submitBtn.textContent = 'Menyimpan...';
   message.className = 'message';
@@ -464,7 +518,7 @@ form.addEventListener('submit', async function(event) {
   const payload = {
     server_code: document.getElementById('server_code').value.trim(),
     server_name: document.getElementById('server_name').value.trim(),
-    provider_name: document.getElementById('provider_name').value.trim(),
+    provider_name: providerSelect.value,
     server_type: document.getElementById('server_type').value,
     base_url: document.getElementById('base_url').value.trim(),
     priority: Number(document.getElementById('priority').value) || 1,
@@ -512,7 +566,7 @@ form.addEventListener('submit', async function(event) {
   }
 });
 
-loadServers();
+loadProviders().then(() => loadServers());
 </script>
 <script src="/cc-session-guard.js"></script>
 </body>

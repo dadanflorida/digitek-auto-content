@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Configuration | DIGITEK Control Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;font-family:Arial,sans-serif;background:#0b1220;color:#e5e7eb}
+.container{max-width:1000px;margin:auto}
+header{background:#111c30;border:1px solid #26344c;border-radius:13px;padding:20px;margin-bottom:18px}
+h1{font-size:22px;margin:0 0 7px}
+p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#142036;border:1px solid #26344c;border-radius:12px;padding:18px;margin-bottom:18px}
+label{display:block;margin:14px 0 7px;font-size:13px;color:#cbd5e1}
+input,select{width:100%;padding:12px;background:#0b1220;color:#fff;border:1px solid #34445e;border-radius:8px}
+button,.back{display:inline-block;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
+.primary{background:#0284c7;color:white;margin-top:16px}
+.secondary,.back{background:#334155;color:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.muted{color:#94a3b8;font-size:12px}
+#message{margin-top:13px;font-size:13px;white-space:pre-wrap}
+.note{padding:12px;background:#422006;color:#fde68a;border-radius:8px;font-size:12px;line-height:1.6}
+@media(max-width:600px){body{padding:12px}.row{grid-template-columns:1fr}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🔐 API Configuration</h1>
+<p>Konfigurasi endpoint dan jenis autentikasi untuk setiap provider terdaftar.</p>
+<a class="back" href="/control-center.html">← Kembali ke Control Center</a>
+</header>
+
+<div class="card">
+<h2>Konfigurasi Provider</h2>
+<p>Pilih provider untuk melihat dan mengatur konfigurasi koneksi API.</p>
+<label for="providerSelect">Provider</label>
+<select id="providerSelect"><option value="">Memuat provider...</option></select>
+<div class="row">
+<div>
+<label for="baseUrl">API Base URL</label>
+<input id="baseUrl" type="url" placeholder="https://api.provider.com">
+</div>
+<div>
+<label for="authType">Jenis Autentikasi</label>
+<input id="authType" type="text" placeholder="Contoh: bearer, api_key, basic">
+</div>
+</div>
+<button class="primary" id="saveBtn" type="button">💾 SIMPAN KONFIGURASI</button>
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h3>Informasi Keamanan</h3>
+<div class="note">Halaman ini hanya mengatur Base URL dan jenis autentikasi yang tersimpan pada data provider. API Key, Secret, Password, dan token tidak ditampilkan atau disimpan melalui formulir ini. Kredensial rahasia tetap dikelola melalui Environment Variables Vercel.</div>
+<p class="muted">Perubahan hanya memperbarui konfigurasi provider yang dipilih. Tidak ada perubahan struktur database.</p>
+</div>
+</div>
+<script>
+const API='/api/cc-providers';
+let providers=[];
+const select=document.getElementById('providerSelect');
+const baseUrl=document.getElementById('baseUrl');
+const authType=document.getElementById('authType');
+const message=document.getElementById('message');
+const saveBtn=document.getElementById('saveBtn');
+
+function showMessage(text,ok=false){message.textContent=text;message.style.color=ok?'#6ee7b7':'#fca5a5';}
+function selectedProvider(){return providers.find(p=>p.id===select.value);}
+function showProvider(){
+ const p=selectedProvider();
+ baseUrl.value=p?.api_base_url||'';
+ authType.value=p?.auth_type||'';
+ showMessage('');
+}
+async function loadProviders(){
+ try{
+  const response=await fetch(API,{credentials:'same-origin',cache:'no-store'});
+  if(response.status===401){location.href='/control-center-login.html';return;}
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.message||'Gagal memuat provider.');
+  providers=result.providers||[];
+  select.innerHTML=providers.length
+   ?providers.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.provider_name)+' ('+escapeHTML(p.provider_code)+')</option>').join('')
+   :'<option value="">Belum ada provider</option>';
+  showProvider();
+ }catch(error){select.innerHTML='<option value="">Gagal memuat provider</option>';showMessage(error.message);}
+}
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+select.addEventListener('change',showProvider);
+saveBtn.addEventListener('click',async()=>{
+ const p=selectedProvider();
+ if(!p){showMessage('Pilih provider terlebih dahulu.');return;}
+ const url=baseUrl.value.trim();
+ if(url){
+  try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error();}
+  catch{showMessage('Format API Base URL tidak valid. Gunakan alamat HTTP atau HTTPS.');return;}
+ }
+ saveBtn.disabled=true;saveBtn.textContent='Menyimpan...';
+ try{
+  const response=await fetch(API,{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,api_base_url:url,auth_type:authType.value.trim()})});
+  if(response.status===401){location.href='/control-center-login.html';return;}
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.message||'Gagal menyimpan konfigurasi.');
+  p.api_base_url=url||null;p.auth_type=authType.value.trim()||null;
+  showMessage('Konfigurasi '+p.provider_name+' berhasil disimpan.',true);
+ }catch(error){showMessage(error.message);}
+ finally{saveBtn.disabled=false;saveBtn.textContent='💾 SIMPAN KONFIGURASI';}
+});
+loadProviders();
+</script>
+<script src="/cc-session-guard.js"></script>
+</body>
+</html>

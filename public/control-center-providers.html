@@ -521,6 +521,20 @@ await loadProviders();
 
 });
 
+  function cancelEdit() {
+  editingProviderId = null;
+
+  document.getElementById('providerForm').reset();
+
+  document.getElementById('saveButton').textContent =
+    '💾 SIMPAN PROVIDER';
+
+  document.getElementById('cancelEditButton').style.display =
+    'none';
+
+  document.getElementById('message').textContent = '';
+  }
+
 function escapeHTML(value) {
 
   return String(value ?? '').replace(/[&<>"']/g, char => ({

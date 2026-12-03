@@ -153,6 +153,15 @@ if (api_base_url !== undefined && api_base_url !== null) {
     });
   }
 } 
+
+        if (description !== undefined && description !== null) {
+  if (typeof description !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Deskripsi harus berupa teks.'
+    });
+  }
+}
         
         const { data, error } = await supabase
           .from('cc_providers')

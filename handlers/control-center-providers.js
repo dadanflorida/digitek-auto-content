@@ -18,6 +18,32 @@ export default async function controlCenterProviders(req, res) {
       // GET — Daftar provider
       if (req.method === 'GET') {
 
+        if (api_base_url !== undefined && api_base_url !== null) {
+  if (typeof api_base_url !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'URL API harus berupa teks.'
+    });
+  }
+
+  const apiUrl = api_base_url.trim();
+
+  if (apiUrl) {
+    try {
+      const parsedUrl = new URL(apiUrl);
+
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        throw new Error('Invalid protocol');
+      }
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: 'Format URL API tidak valid.'
+      });
+    }
+  }
+        }
+
         const { data, error } = await supabase
           .from('cc_providers')
           .select('*')

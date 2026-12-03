@@ -64,6 +64,21 @@ export default async function controlCenterProviders(req, res) {
           });
         }
 
+        const { data: existingProvider, error: checkError } = await supabase
+  .from('cc_providers')
+  .select('id')
+  .eq('provider_code', code)
+  .maybeSingle();
+
+if (checkError) throw checkError;
+
+if (existingProvider) {
+  return res.status(409).json({
+    success: false,
+    message: 'Kode provider sudah terdaftar.'
+  });
+}
+
         const allowedTypes = [
           'api',
           'manual',

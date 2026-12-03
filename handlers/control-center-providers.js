@@ -297,6 +297,22 @@ if (existingCode) {
           .single();
 
         if (error) {
+  if (error.code === '23505') {
+    return res.status(409).json({
+      success: false,
+      message: 'Kode provider sudah digunakan provider lain.'
+    });
+  }
+
+  if (error.code === 'PGRST116') {
+    return res.status(404).json({
+      success: false,
+      message: 'Provider tidak ditemukan.'
+    });
+  }
+
+  throw error;
+}
   if (error.code === 'PGRST116') {
     return res.status(404).json({
       success: false,

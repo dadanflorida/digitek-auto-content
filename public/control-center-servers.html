@@ -383,9 +383,12 @@ async function loadServers() {
       cache: 'no-store'
     });
 
-    if (!checkSession(response)) return;
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
 
-const result = await response.json();
+    const result = await response.json();
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || 'Gagal membaca server.');
@@ -478,6 +481,11 @@ form.addEventListener('submit', async function(event) {
       },
       body: JSON.stringify(payload)
     });
+
+    if (response.status === 401) {
+      location.href = '/control-center-login.html';
+      return;
+    }
 
     const result = await response.json();
 

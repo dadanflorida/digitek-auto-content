@@ -143,6 +143,7 @@ if (api_base_url !== undefined && api_base_url !== null) {
       });
     }
   }
+}
         
         const { data, error } = await supabase
           .from('cc_providers')

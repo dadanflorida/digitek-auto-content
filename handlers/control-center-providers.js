@@ -187,9 +187,6 @@ export default async function controlCenterProviders(req, res) {
             });
           }
 
-          updates.provider_code = code;
-        }
-
         const { data: existingCode, error: codeCheckError } = await supabase
   .from('cc_providers')
   .select('id')
@@ -205,6 +202,9 @@ if (existingCode) {
     message: 'Kode provider sudah digunakan provider lain.'
   });
 }
+
+        updates.provider_code = code;
+            }
 
         if (provider_name !== undefined) {
           const name = String(provider_name).trim();

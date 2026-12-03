@@ -272,7 +272,16 @@ if (existingCode) {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+  if (error.code === 'PGRST116') {
+    return res.status(404).json({
+      success: false,
+      message: 'Provider tidak ditemukan.'
+    });
+  }
+
+  throw error;
+}
 
         try {
           await writeControlCenterLog({

@@ -124,7 +124,16 @@ if (existingProvider) {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+  if (error.code === '23505') {
+    return res.status(409).json({
+      success: false,
+      message: 'Kode provider sudah terdaftar. Gunakan kode lain.'
+    });
+  }
+
+  throw error;
+}
 
         try {
           await writeControlCenterLog({

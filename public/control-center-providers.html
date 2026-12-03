@@ -429,9 +429,9 @@ async function loadProviders() {
   document.getElementById('api_base_url').value = item.api_base_url || '';
   document.getElementById('auth_type').value = item.auth_type || '';
   document.getElementById('description').value = item.description || '';
-
   document.getElementById('saveButton').textContent = '💾 SIMPAN PERUBAHAN';
-
+  document.getElementById('cancelEditButton').style.display =
+  'inline-block';
   document.querySelector('#providerForm').scrollIntoView({
     behavior: 'smooth'
   });

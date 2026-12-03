@@ -45,10 +45,17 @@ export default async function controlCenterProviders(req, res) {
           description
         } = req.body || {};
 
-        if (
-          !provider_code?.trim() ||
-          !provider_name?.trim()
-        ) {
+if (
+  typeof provider_code !== 'string' ||
+  typeof provider_name !== 'string' ||
+  !provider_code.trim() ||
+  !provider_name.trim()
+) {
+  return res.status(400).json({
+    success: false,
+    message: 'Kode dan nama provider wajib diisi dalam format teks.'
+  });
+}
           return res.status(400).json({
             success: false,
             message: 'Kode dan nama provider wajib diisi.'

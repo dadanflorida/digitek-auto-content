@@ -233,8 +233,14 @@ if (existingCode) {
             }
 
         if (provider_name !== undefined) {
-          const name = String(provider_name).trim();
+          if (typeof provider_name !== 'string') {
+  return res.status(400).json({
+    success: false,
+    message: 'Nama provider harus berupa teks.'
+  });
+}
 
+const name = provider_name.trim();
           if (!name) {
             return res.status(400).json({
               success: false,

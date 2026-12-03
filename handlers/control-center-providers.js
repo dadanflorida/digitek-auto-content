@@ -287,9 +287,32 @@ const name = provider_name.trim();
         }
 
         if (api_base_url !== undefined) {
-          updates.api_base_url =
-            String(api_base_url).trim() || null;
-        }
+  if (typeof api_base_url !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'URL API harus berupa teks.'
+    });
+  }
+
+  const apiUrl = api_base_url.trim();
+
+  if (apiUrl) {
+    try {
+      const parsedUrl = new URL(apiUrl);
+
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        throw new Error('Invalid protocol');
+      }
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: 'Format URL API tidak valid.'
+      });
+    }
+  }
+
+  updates.api_base_url = apiUrl || null;
+}
 
         if (auth_type !== undefined) {
           updates.auth_type =

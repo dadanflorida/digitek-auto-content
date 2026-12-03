@@ -515,12 +515,15 @@ await loadProviders();
     message.textContent = 'Gagal: ' + error.message;
     message.style.color = '#f87171';
 
-  } finally {
+  finally {
 
-    button.disabled = false;
-    button.textContent = '💾 SIMPAN PROVIDER';
+  button.disabled = false;
 
-  }
+  button.textContent = editingProviderId
+    ? '💾 SIMPAN PERUBAHAN'
+    : '💾 SIMPAN PROVIDER';
+
+}
 
 });
 

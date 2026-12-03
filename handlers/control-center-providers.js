@@ -365,6 +365,12 @@ const name = provider_name.trim();
         }
 
         if (provider_type !== undefined) {
+          if (typeof provider_type !== 'string') {
+  return res.status(400).json({
+    success: false,
+    message: 'Jenis provider harus berupa teks.'
+  });
+          }
           if (!allowedTypes.includes(provider_type)) {
             return res.status(400).json({
               success: false,

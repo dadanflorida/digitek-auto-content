@@ -313,16 +313,6 @@ if (existingCode) {
 
   throw error;
 }
-  if (error.code === 'PGRST116') {
-    return res.status(404).json({
-      success: false,
-      message: 'Provider tidak ditemukan.'
-    });
-  }
-
-  throw error;
-}
-
         try {
           await writeControlCenterLog({
             action: 'update',

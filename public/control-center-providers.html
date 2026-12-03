@@ -198,9 +198,14 @@ th {
   <div class="card">
     <h3>📊 Daftar Provider</h3>
 
-    <p class="muted" id="totalProvider">
-      Memuat data provider...
-    </p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:16px;">
+      <div class="card"><div class="muted">Total Provider</div><h2 id="countTotal">0</h2></div>
+      <div class="card"><div class="muted">Active</div><h2 id="countActive">0</h2></div>
+      <div class="card"><div class="muted">Inactive</div><h2 id="countInactive">0</h2></div>
+      <div class="card"><div class="muted">Maintenance</div><h2 id="countMaintenance">0</h2></div>
+    </div>
+
+    <input type="search" id="providerSearch" placeholder="Cari kode atau nama provider..." oninput="renderProviders()" style="margin-bottom:14px;">
 
     <div class="table-wrap">
       <table>
@@ -210,14 +215,13 @@ th {
             <th>Nama Provider</th>
             <th>Jenis</th>
             <th>Status</th>
-            <th>Autentikasi</th>
             <th>Aksi</th>
           </tr>
         </thead>
 
         <tbody id="providerBody">
           <tr>
-            <td colspan="6">Memuat data...</td>
+            <td colspan="5">Memuat data...</td>
           </tr>
         </tbody>
       </table>
@@ -273,24 +277,6 @@ th {
           </select>
         </div>
 
-        <div>
-          <label>API Base URL</label>
-          <input
-            type="url"
-            id="api_base_url"
-            placeholder="https://api.provider.com"
-          >
-        </div>
-
-        <div>
-          <label>Jenis Autentikasi</label>
-          <input
-            type="text"
-            id="auth_type"
-            placeholder="Contoh: API Key / HMAC"
-          >
-        </div>
-
       </div>
 
       <div style="margin-top:14px">
@@ -299,12 +285,6 @@ th {
           id="description"
           placeholder="Keterangan provider..."
         ></textarea>
-      </div>
-
-      <div class="warning">
-        Jangan memasukkan API Key, password, secret,
-        atau token ke halaman ini.
-        Simpan kredensial di Environment Variables Vercel.
       </div>
 
       <button
@@ -335,6 +315,41 @@ const API = '/api/cc-providers';
 let providersCache = [];
 let editingProviderId = null;
 
+
+function renderProviders() {
+  const body = document.getElementById('providerBody');
+  const term = (document.getElementById('providerSearch')?.value || '').trim().toLowerCase();
+  const total = providersCache.length;
+  const active = providersCache.filter(p => p.status === 'active').length;
+  const inactive = providersCache.filter(p => p.status === 'inactive').length;
+  const maintenance = providersCache.filter(p => p.status === 'maintenance').length;
+
+  document.getElementById('countTotal').textContent = total;
+  document.getElementById('countActive').textContent = active;
+  document.getElementById('countInactive').textContent = inactive;
+  document.getElementById('countMaintenance').textContent = maintenance;
+
+  const filtered = providersCache.filter(item =>
+    String(item.provider_code || '').toLowerCase().includes(term) ||
+    String(item.provider_name || '').toLowerCase().includes(term)
+  );
+
+  if (!filtered.length) {
+    body.innerHTML = '<tr><td colspan="5">Tidak ada provider yang cocok.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = filtered.map(item => `
+    <tr>
+      <td>${escapeHTML(item.provider_code)}</td>
+      <td>${escapeHTML(item.provider_name)}</td>
+      <td>${escapeHTML(item.provider_type)}</td>
+      <td><span class="badge ${escapeHTML(item.status)}">${escapeHTML(item.status).toUpperCase()}</span></td>
+      <td><button class="primary" onclick="editProvider('${escapeHTML(item.id)}')">✏️ EDIT</button></td>
+    </tr>
+  `).join('');
+}
+
 async function loadProviders() {
 
   const body = document.getElementById('providerBody');
@@ -342,7 +357,7 @@ async function loadProviders() {
 
   body.innerHTML = `
     <tr>
-      <td colspan="6">Memuat data provider...</td>
+      <td colspan="5">Memuat data provider...</td>
     </tr>
   `;
 
@@ -366,44 +381,13 @@ async function loadProviders() {
       throw new Error(result.message);
     }
 
-    total.textContent =
-      'Total provider terdaftar: ' + result.total;
-
-    if (!result.providers.length) {
-      body.innerHTML = `
-        <tr>
-          <td colspan="6">Belum ada provider.</td>
-        </tr>
-      `;
-      return;
-    }
-
-    body.innerHTML = result.providers.map(item => `
-  <tr>
-    <td>${escapeHTML(item.provider_code)}</td>
-    <td>${escapeHTML(item.provider_name)}</td>
-    <td>${escapeHTML(item.provider_type)}</td>
-    <td>
-      <span class="badge ${escapeHTML(item.status)}">
-        ${escapeHTML(item.status).toUpperCase()}
-      </span>
-    </td>
-    <td>${escapeHTML(item.auth_type || '-')}</td>
-    <td>
-      <button
-        class="primary"
-        onclick="editProvider('${escapeHTML(item.id)}')">
-        ✏️ EDIT
-      </button>
-    </td>
-  </tr>
-`).join('');
+    renderProviders();
 
   } catch (error) {
 
     body.innerHTML = `
       <tr>
-        <td colspan="6">Gagal memuat provider.</td>
+        <td colspan="5">Gagal memuat provider.</td>
       </tr>
     `;
 
@@ -426,8 +410,6 @@ async function loadProviders() {
   document.getElementById('provider_name').value = item.provider_name || '';
   document.getElementById('provider_type').value = item.provider_type || 'api';
   document.getElementById('status').value = item.status || 'inactive';
-  document.getElementById('api_base_url').value = item.api_base_url || '';
-  document.getElementById('auth_type').value = item.auth_type || '';
   document.getElementById('description').value = item.description || '';
   document.getElementById('saveButton').textContent = '💾 SIMPAN PERUBAHAN';
   document.getElementById('cancelEditButton').style.display =
@@ -458,12 +440,6 @@ document.getElementById('providerForm')
 
     status:
       document.getElementById('status').value,
-
-    api_base_url:
-      document.getElementById('api_base_url').value,
-
-    auth_type:
-      document.getElementById('auth_type').value,
 
     description:
       document.getElementById('description').value
@@ -515,7 +491,7 @@ await loadProviders();
     message.textContent = 'Gagal: ' + error.message;
     message.style.color = '#f87171';
 
-  finally {
+  } finally {
 
   button.disabled = false;
 

@@ -144,6 +144,15 @@ if (api_base_url !== undefined && api_base_url !== null) {
     }
   }
 }
+
+       if (auth_type !== undefined && auth_type !== null) {
+  if (typeof auth_type !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Jenis autentikasi harus berupa teks.'
+    });
+  }
+} 
         
         const { data, error } = await supabase
           .from('cc_providers')

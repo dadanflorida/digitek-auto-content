@@ -190,6 +190,22 @@ export default async function controlCenterProviders(req, res) {
           updates.provider_code = code;
         }
 
+        const { data: existingCode, error: codeCheckError } = await supabase
+  .from('cc_providers')
+  .select('id')
+  .eq('provider_code', code)
+  .neq('id', id)
+  .maybeSingle();
+
+if (codeCheckError) throw codeCheckError;
+
+if (existingCode) {
+  return res.status(409).json({
+    success: false,
+    message: 'Kode provider sudah digunakan provider lain.'
+  });
+}
+
         if (provider_name !== undefined) {
           const name = String(provider_name).trim();
 

@@ -315,9 +315,16 @@ const name = provider_name.trim();
 }
 
         if (auth_type !== undefined) {
-          updates.auth_type =
-            String(auth_type).trim() || null;
-        }
+  if (typeof auth_type !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Jenis autentikasi harus berupa teks.'
+    });
+  }
+
+  updates.auth_type =
+    auth_type.trim() || null;
+}
 
         if (description !== undefined) {
           updates.description =

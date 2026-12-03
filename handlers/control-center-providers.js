@@ -17,8 +17,6 @@ export default async function controlCenterProviders(req, res) {
 
       // GET — Daftar provider
       if (req.method === 'GET') {
-        
-        }
 
         const { data, error } = await supabase
           .from('cc_providers')

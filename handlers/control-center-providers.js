@@ -102,6 +102,15 @@ if (existingProvider) {
           'maintenance'
         ];
 
+        if (provider_type !== undefined && provider_type !== null) {
+  if (typeof provider_type !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Jenis provider harus berupa teks.'
+    });
+  }  
+}
+
         const type = provider_type || 'api';
         const providerStatus = status || 'inactive';
 

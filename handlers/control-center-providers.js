@@ -58,6 +58,13 @@ if (
     message: 'Kode dan nama provider wajib diisi dalam format teks.'
   });
 }
+
+       if (provider_name.trim().length > 100) {
+  return res.status(400).json({
+    success: false,
+    message: 'Nama provider maksimal 100 karakter.'
+  });
+       } 
           
         const code = provider_code.trim().toUpperCase();
 

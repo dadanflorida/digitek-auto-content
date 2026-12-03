@@ -382,6 +382,12 @@ const name = provider_name.trim();
         }
 
         if (status !== undefined) {
+          if (typeof status !== 'string') {
+  return res.status(400).json({
+    success: false,
+    message: 'Status provider harus berupa teks.'
+  });
+          }
           if (!allowedStatuses.includes(status)) {
             return res.status(400).json({
               success: false,

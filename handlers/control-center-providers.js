@@ -112,6 +112,16 @@ if (existingProvider) {
 }
 
         const type = provider_type || 'api';
+
+        if (status !== undefined && status !== null) {
+  if (typeof status !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Status provider harus berupa teks.'
+    });
+  }
+        }
+        
         const providerStatus = status || 'inactive';
 
         if (!allowedTypes.includes(type)) {

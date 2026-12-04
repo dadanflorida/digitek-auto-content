@@ -49,15 +49,49 @@ try {
       });
     }
 
+    const serviceStatus = status || 'inactive';
+    if (!['active', 'inactive'].includes(serviceStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status layanan tidak valid.'
+      });
+    }
+
+    const providerCode = typeof provider === 'string' ? provider.trim() : '';
+
+    if (providerCode) {
+      const { data: selectedProvider, error: providerError } = await supabase
+        .from('cc_providers')
+        .select('provider_code, provider_name, status')
+        .eq('provider_code', providerCode)
+        .maybeSingle();
+
+      if (providerError) throw providerError;
+
+      if (!selectedProvider) {
+        return res.status(400).json({
+          success: false,
+          message: 'Provider yang dipilih tidak ditemukan. Muat ulang daftar provider.'
+        });
+      }
+
+      if (serviceStatus === 'active' && selectedProvider.status !== 'active') {
+        return res.status(400).json({
+          success: false,
+          message: 'Provider ' + selectedProvider.provider_name + ' masih Nonaktif. Aktifkan provider terlebih dahulu atau ubah status layanan menjadi Nonaktif.'
+        });
+      }
+    }
+
     const { data, error } = await supabase
       .from('cc_services')
       .insert([{
         service_name: service_name.trim(),
         service_code: service_code.trim(),
-        provider: provider || null,
+        provider: providerCode || null,
         description: description || null,
         category: category || 'Umum',
-        status: status || 'inactive',
+        status: serviceStatus,
         sort_order: Number(sort_order) || 0,
         icon: icon || null
       }])

@@ -213,7 +213,7 @@ th {
 
   <div class="card">
 
-    <h2>➕ Tambahkan Aturan Routing</h2>
+    <h2 id="formTitle">➕ Tambahkan Aturan Routing</h2>
 
     <form id="routingForm">
 
@@ -286,7 +286,7 @@ th {
             <th>Server ID</th>
             <th>Prioritas</th>
             <th>Status</th>
-            <th>Catatan</th>
+            <th>Catatan</th><th>Aksi</th>
           </tr>
         </thead>
 
@@ -318,7 +318,7 @@ const message = document.getElementById('message');
 const submitBtn = document.getElementById('submitBtn');
 
 let serverData = [];
-let serviceData = [];
+let serviceData = []; let routingData = []; let editingRoutingId = null;
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -402,6 +402,7 @@ function renderOptions() {
 }
 
 function renderRouting(routing) {
+  routingData = routing;
   document.getElementById('totalRouting').textContent =
     'Total routing: ' + routing.length;
 
@@ -444,12 +445,14 @@ function renderRouting(routing) {
           </span>
         </td>
 
-        <td>${escapeHTML(item.notes || '-')}</td>
+        <td>${escapeHTML(item.notes || '-')}</td><td><button type="button" class="refresh" onclick="editRouting('${escapeHTML(item.id)}')">Edit</button></td>
       </tr>
     `;
   }).join('');
 }
 
+function editRouting(id) { const item = routingData.find(row => String(row.id) === String(id)); if (!item) return showMessage('Aturan tidak ditemukan. Refresh data.', 'error'); editingRoutingId = item.id; serviceSelect.value = item.service_code; serverSelect.value = item.server_id; document.getElementById('priority').value = item.priority || 1; document.getElementById('status').value = item.status || 'inactive'; document.getElementById('notes').value = item.notes || ''; document.getElementById('formTitle').textContent = '✏️ Edit Aturan Routing'; submitBtn.textContent = 'Simpan Perubahan'; window.scrollTo({top:0,behavior:'smooth'}); }
+function cancelEdit() { editingRoutingId = null; document.getElementById('routingForm').reset(); document.getElementById('priority').value = 1; document.getElementById('formTitle').textContent = '➕ Tambahkan Aturan Routing'; submitBtn.textContent = 'Simpan Routing'; }
 document.getElementById('routingForm')
 .addEventListener('submit', async function(event) {
   event.preventDefault();
@@ -459,6 +462,7 @@ document.getElementById('routingForm')
   message.className = 'message';
 
   const payload = {
+    ...(editingRoutingId ? { id: editingRoutingId } : {}),
     service_code: serviceSelect.value,
     server_id: serverSelect.value,
     priority: Number(document.getElementById('priority').value) || 1,
@@ -468,7 +472,7 @@ document.getElementById('routingForm')
 
   try {
     const response = await fetch(API, {
-      method: 'POST',
+      method: editingRoutingId ? 'PUT' : 'POST',
       credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json'
@@ -483,6 +487,9 @@ document.getElementById('routingForm')
     }
 
     showMessage(result.message, 'success');
+    editingRoutingId = null;
+    document.getElementById('formTitle').textContent = '➕ Tambahkan Aturan Routing';
+    submitBtn.textContent = 'Simpan Routing';
 
     document.getElementById('priority').value = 1;
     document.getElementById('status').value = 'inactive';

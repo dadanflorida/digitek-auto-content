@@ -93,11 +93,12 @@ async function loadComplaints(){
    '<td>'+esc(x.admin_note)+'</td>'+
    '<td class="action"><select id="st-'+i+'">'+statusOptions(x.status)+'</select>'+
    '<textarea id="note-'+i+'" maxlength="5000" placeholder="Catatan admin">'+esc(x.admin_note||'')+'</textarea>'+
-   '<button id="save-'+i+'" onclick="updateComplaint('+JSON.stringify(String(x.complaint_number||''))+','+i+')">Simpan Perubahan</button></td></tr>').join('');
+   '<button id="save-'+i+'" data-number="'+esc(x.complaint_number||'')+'" onclick="updateComplaint(this,'+i+')">Simpan Perubahan</button></td></tr>').join('');
  }catch(e){document.getElementById('summary').textContent='Data tidak berhasil dimuat.';msg.textContent=e.message;rows.innerHTML='<tr><td colspan="9" class="empty">Terjadi kesalahan.</td></tr>'}
 }
-async function updateComplaint(number,i){
- const button=document.getElementById('save-'+i),msg=document.getElementById('message');
+async function updateComplaint(button,i){
+ const number=button.dataset.number||'';
+ const msg=document.getElementById('message');
  button.disabled=true;button.textContent='Menyimpan...';msg.textContent='';
  try{
   const r=await fetch('/api/cc-complaints',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({complaint_number:number,status:document.getElementById('st-'+i).value,admin_note:document.getElementById('note-'+i).value})});

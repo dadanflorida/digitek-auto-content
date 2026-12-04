@@ -441,8 +441,7 @@ document.getElementById('serviceForm')
 
     document.getElementById('serviceForm').reset();
 
-    await loadProviders();
-loadServices();
+    await loadServices();
 
   } catch (error) {
 
@@ -458,6 +457,7 @@ loadServices();
 
 });
 
+loadProviders();
 loadServices();
 
 </script>

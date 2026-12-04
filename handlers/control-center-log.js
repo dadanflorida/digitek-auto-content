@@ -25,13 +25,21 @@ export async function writeControlCenterLog({
 
     if (error) {
       console.error('CC LOG WRITE ERROR:', error);
-      return false;
+      return {
+        success: false,
+        error: error.message || 'Gagal menyimpan catatan aktivitas.',
+        code: error.code || null
+      };
     }
 
-    return true;
+    return { success: true, error: null, code: null };
 
   } catch (error) {
     console.error('CC LOG SYSTEM ERROR:', error);
-    return false;
+    return {
+      success: false,
+      error: error.message || 'Terjadi kesalahan sistem pencatatan.',
+      code: error.code || null
+    };
   }
 }

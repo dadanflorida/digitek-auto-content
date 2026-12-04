@@ -1,5 +1,6 @@
 import controlCenterAuth from './control-center-auth.js';
 import { createClient } from '@supabase/supabase-js';
+import { writeControlCenterLog } from './control-center-log.js';
 
 export default async function controlCenterSyncStore(req, res) {
   controlCenterAuth(req, res, async () => {
@@ -135,6 +136,18 @@ export default async function controlCenterSyncStore(req, res) {
         offset += pageSize;
       }
 
+      await writeControlCenterLog({
+        action: 'sync',
+        module: 'transactions',
+        description: `Sinkronisasi Digitek Store berhasil. ${totalSaved} transaksi disimpan/diperbarui; ${totalSkipped} dilewati.`,
+        metadata: {
+          source: 'DIGITEK_STORE',
+          total_received: totalReceived,
+          total_saved: totalSaved,
+          total_skipped: totalSkipped
+        }
+      });
+
       return res.status(200).json({
         success: true,
         message: 'Sinkronisasi Digitek Store berhasil.',
@@ -145,6 +158,16 @@ export default async function controlCenterSyncStore(req, res) {
 
     } catch (error) {
       console.error('CC STORE SYNC ERROR:', error);
+
+      await writeControlCenterLog({
+        action: 'sync_failed',
+        module: 'transactions',
+        description: 'Sinkronisasi Digitek Store gagal.',
+        metadata: {
+          source: 'DIGITEK_STORE',
+          error: String(error.message || 'Unknown error').slice(0, 300)
+        }
+      });
 
       return res.status(500).json({
         success: false,

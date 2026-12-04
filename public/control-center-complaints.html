@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pengaduan & Refund | DIGITEK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#0b1220;color:#e5e7eb;font-family:Arial,sans-serif}
+.container{max-width:1200px;margin:auto}
+.header,.filters{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{font-size:23px}p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#172235;border:1px solid #26364d;border-radius:14px;padding:18px;margin:18px 0}
+button,select,input,textarea{padding:11px;border:1px solid #334155;border-radius:8px;font-size:14px}
+button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;border:0}
+button:disabled{opacity:.6;cursor:wait}
+.back,.refresh{background:#334155}
+select,input,textarea{background:#0b1220;color:#fff}
+.filters>*{flex:1;min-width:130px}
+.table-wrap{overflow-x:auto;margin-top:15px}
+table{width:100%;min-width:1050px;border-collapse:collapse}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #334155;font-size:12px;vertical-align:top}
+th{color:#94a3b8}
+.badge{display:inline-block;padding:5px 8px;border-radius:18px;background:#334155;font-size:11px}
+.OPEN{background:#713f12;color:#fde68a}.INVESTIGATING{background:#1e40af;color:#bfdbfe}.WAITING_RESPONSE{background:#6b21a8;color:#e9d5ff}.APPROVED{background:#064e3b;color:#a7f3d0}.REJECTED{background:#7f1d1d;color:#fecaca}.RESOLVED{background:#14532d;color:#bbf7d0}
+.action{min-width:210px}.action select,.action textarea{width:100%;margin:4px 0}.action textarea{min-height:58px;resize:vertical}.action button{width:100%;margin-top:4px}
+#message{margin-top:12px;color:#fca5a5}.summary{font-size:14px;color:#94a3b8}
+.empty{text-align:center;padding:25px;color:#94a3b8}
+@media(max-width:600px){body{padding:11px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div><h1>📨 Pengaduan & Refund</h1><p>DIGITEK Control Center — Terhubung ke sistem pengaduan Digitek Store</p></div>
+    <button class="back" onclick="location.href='/control-center.html'">← Dashboard</button>
+  </div>
+  <div class="card">
+    <h3>Filter Pengaduan</h3>
+    <div class="filters">
+      <select id="status">
+        <option value="ALL">Semua Status</option>
+        <option value="OPEN">Open</option>
+        <option value="INVESTIGATING">Investigating</option>
+        <option value="WAITING_RESPONSE">Waiting Response</option>
+        <option value="APPROVED">Approved</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="RESOLVED">Resolved</option>
+      </select>
+      <button onclick="loadComplaints()">Tampilkan</button>
+      <button class="refresh" onclick="loadComplaints()">↻ Refresh</button>
+    </div>
+    <div id="message"></div>
+  </div>
+  <div class="card">
+    <h3>Daftar Pengaduan</h3>
+    <p id="summary" class="summary">Memuat data...</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Waktu</th><th>No. Pengaduan</th><th>Referensi Transaksi</th>
+          <th>Telepon</th><th>Kategori</th><th>Deskripsi</th>
+          <th>Status</th><th>Catatan Admin</th><th>Perbarui</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="9" class="empty">Memuat data...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+const esc=v=>String(v??'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateFmt=v=>{if(!v)return '-';const d=new Date(v);return Number.isNaN(d.getTime())?'-':d.toLocaleString('id-ID')};
+const statuses=['OPEN','INVESTIGATING','WAITING_RESPONSE','APPROVED','REJECTED','RESOLVED'];
+function statusOptions(current){return statuses.map(s=>'<option value="'+s+'" '+(s===current?'selected':'')+'>'+s.replaceAll('_',' ')+'</option>').join('')}
+async function loadComplaints(){
+ const rows=document.getElementById('rows'),msg=document.getElementById('message');
+ msg.textContent='';rows.innerHTML='<tr><td colspan="9" class="empty">Memuat pengaduan...</td></tr>';
+ try{
+  const p=new URLSearchParams({status:document.getElementById('status').value,limit:'100'});
+  const r=await fetch('/api/cc-complaints?'+p,{credentials:'same-origin',cache:'no-store'});
+  if(r.status===401){location.replace('/control-center-login.html');return}
+  const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Gagal mengambil pengaduan.');
+  const items=d.complaints||[];document.getElementById('summary').textContent='Total ditemukan: '+(d.total||items.length)+' | Ditampilkan: '+items.length;
+  if(!items.length){rows.innerHTML='<tr><td colspan="9" class="empty">Belum ada pengaduan.</td></tr>';return}
+  rows.innerHTML=items.map((x,i)=>'<tr>'+
+   '<td>'+esc(dateFmt(x.created_at))+'</td>'+
+   '<td>'+esc(x.complaint_number)+'</td>'+
+   '<td>'+esc(x.transaction_reference)+'</td>'+
+   '<td>'+esc(x.customer_phone)+'</td>'+
+   '<td>'+esc(x.category)+'</td>'+
+   '<td>'+esc(x.description)+'</td>'+
+   '<td><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></td>'+
+   '<td>'+esc(x.admin_note)+'</td>'+
+   '<td class="action"><select id="st-'+i+'">'+statusOptions(x.status)+'</select>'+
+   '<textarea id="note-'+i+'" maxlength="5000" placeholder="Catatan admin">'+esc(x.admin_note||'')+'</textarea>'+
+   '<button id="save-'+i+'" onclick="updateComplaint('+JSON.stringify(String(x.complaint_number||''))+','+i+')">Simpan Perubahan</button></td></tr>').join('');
+ }catch(e){document.getElementById('summary').textContent='Data tidak berhasil dimuat.';msg.textContent=e.message;rows.innerHTML='<tr><td colspan="9" class="empty">Terjadi kesalahan.</td></tr>'}
+}
+async function updateComplaint(number,i){
+ const button=document.getElementById('save-'+i),msg=document.getElementById('message');
+ button.disabled=true;button.textContent='Menyimpan...';msg.textContent='';
+ try{
+  const r=await fetch('/api/cc-complaints',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({complaint_number:number,status:document.getElementById('st-'+i).value,admin_note:document.getElementById('note-'+i).value})});
+  if(r.status===401){location.replace('/control-center-login.html');return}
+  const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Gagal memperbarui pengaduan.');
+  msg.style.color='#86efac';msg.textContent=d.message+(d.log_saved===false?' Namun pencatatan System Logs gagal.':' Aktivitas tercatat di System Logs.');
+  await loadComplaints();
+ }catch(e){msg.style.color='#fca5a5';msg.textContent=e.message}
+ finally{button.disabled=false;button.textContent='Simpan Perubahan'}
+}
+loadComplaints();
+</script>
+<script src="/cc-session-guard.js"></script>
+</body>
+</html>

@@ -209,11 +209,22 @@ if(!response.ok||!result.success){
 
     await loadTransactions();
     
-    message.style.color = '#86efac';
-    message.textContent =
-      `Berhasil! Diterima: ${result.total_received}, ` +
-      `Disimpan/diperbarui: ${result.total_saved}, ` +
-      `Dilewati: ${result.total_skipped}.`;
+    if (result.log_saved === false) {
+      message.style.color = '#fbbf24';
+      message.textContent =
+        `Sinkronisasi berhasil. Diterima: ${result.total_received}, ` +
+        `Disimpan/diperbarui: ${result.total_saved}, ` +
+        `Dilewati: ${result.total_skipped}. ` +
+        `CATATAN LOG GAGAL: ${result.log_error || 'Alasan tidak tersedia'} ` +
+        (result.log_error_code ? `(Kode: ${result.log_error_code})` : '');
+    } else {
+      message.style.color = '#86efac';
+      message.textContent =
+        `Berhasil! Diterima: ${result.total_received}, ` +
+        `Disimpan/diperbarui: ${result.total_saved}, ` +
+        `Dilewati: ${result.total_skipped}. ` +
+        (result.log_saved === true ? 'Aktivitas tercatat di System Logs.' : '');
+    }
 
   } catch (error) {
     message.style.color = '#fca5a5';

@@ -187,11 +187,9 @@ th {
       >
 
       <label>Provider</label>
-      <input
-        type="text"
-        id="provider"
-        placeholder="Contoh: HAYBI"
-      >
+      <select id="provider">
+        <option value="">Memuat daftar provider...</option>
+      </select>
 
       <label>Status</label>
       <select id="status">
@@ -298,6 +296,42 @@ if (!response.ok || !result.success) {
   }
 }
 
+let providersCache = [];
+
+async function loadProviders() {
+  const providerSelect = document.getElementById('provider');
+  providerSelect.disabled = true;
+  providerSelect.innerHTML = '<option value="">Memuat daftar provider...</option>';
+
+  try {
+    const result = await requestAPI('/api/cc-providers');
+    providersCache = result.providers || [];
+
+    providerSelect.innerHTML = '<option value="">-- Pilih Provider (opsional) --</option>';
+
+    if (providersCache.length === 0) {
+      providerSelect.innerHTML += '<option value="" disabled>Belum ada provider tersedia</option>';
+      return;
+    }
+
+    providersCache.forEach(provider => {
+      const option = document.createElement('option');
+      option.value = provider.provider_code || '';
+      const statusLabel = provider.status === 'active' ? 'Aktif' : 'Nonaktif';
+      option.textContent = (provider.provider_name || provider.provider_code || 'Provider')
+        + ' (' + (provider.provider_code || '-') + ') - ' + statusLabel;
+      providerSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    providerSelect.innerHTML = '<option value="">Gagal memuat provider</option>';
+    document.getElementById('message').textContent =
+      'Provider tidak dapat dimuat: ' + error.message;
+  } finally {
+    providerSelect.disabled = false;
+  }
+}
+
 async function loadServices() {
 
   const table = document.getElementById('serviceTable');
@@ -388,7 +422,7 @@ document.getElementById('serviceForm')
   const payload = {
     service_name: document.getElementById('service_name').value.trim(),
     service_code: document.getElementById('service_code').value.trim(),
-    provider: document.getElementById('provider').value.trim(),
+    provider: document.getElementById('provider').value,
     status: document.getElementById('status').value,
     description: document.getElementById('description').value.trim()
   };
@@ -407,7 +441,8 @@ document.getElementById('serviceForm')
 
     document.getElementById('serviceForm').reset();
 
-    await loadServices();
+    await loadProviders();
+loadServices();
 
   } catch (error) {
 

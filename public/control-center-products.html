@@ -284,6 +284,49 @@ th {
         </div>
 
         <div class="full">
+          <h3 style="margin:8px 0 0;color:#93c5fd;font-size:15px;">⚙️ Informasi Tambahan Produk</h3>
+          <p class="note" style="margin:4px 0 0;">Atribut ini membantu pengelolaan katalog digital maupun produk fisik.</p>
+        </div>
+
+        <div>
+          <label>Jenis Produk</label>
+          <select id="product_type">
+            <option value="digital">Digital</option>
+            <option value="physical">Physical</option>
+            <option value="internal">Internal</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Sumber Produk</label>
+          <select id="source_type">
+            <option value="provider">Provider</option>
+            <option value="supplier">Supplier</option>
+            <option value="internal">Internal</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Harga Modal (Rp)</label>
+          <input type="number" id="cost_price" min="0" step="any" value="0">
+        </div>
+
+        <div>
+          <label>Jumlah Stok</label>
+          <input type="number" id="stock_quantity" min="0" step="1" placeholder="Kosongkan jika tidak memakai stok">
+        </div>
+
+        <div>
+          <label>SKU</label>
+          <input type="text" id="sku" placeholder="Kode inventaris (opsional)">
+        </div>
+
+        <div>
+          <label>Berat Produk (gram)</label>
+          <input type="number" id="weight_gram" min="0" step="1" placeholder="Untuk produk fisik">
+        </div>
+
+        <div class="full">
           <label>Deskripsi Produk</label>
           <textarea
             id="description"
@@ -507,6 +550,12 @@ form.addEventListener('submit', async function(event) {
     selling_price: document.getElementById('selling_price').value,
     sort_order: document.getElementById('sort_order').value,
     status: document.getElementById('status').value,
+    product_type: document.getElementById('product_type').value,
+    source_type: document.getElementById('source_type').value,
+    cost_price: document.getElementById('cost_price').value,
+    stock_quantity: document.getElementById('stock_quantity').value,
+    sku: document.getElementById('sku').value.trim(),
+    weight_gram: document.getElementById('weight_gram').value,
     description: document.getElementById('description').value.trim()
   };
 
@@ -533,6 +582,9 @@ form.addEventListener('submit', async function(event) {
     document.getElementById('selling_price').value = 0;
     document.getElementById('sort_order').value = 0;
     document.getElementById('status').value = 'inactive';
+    document.getElementById('product_type').value = 'digital';
+    document.getElementById('source_type').value = 'provider';
+    document.getElementById('cost_price').value = 0;
 
     await loadProducts();
 

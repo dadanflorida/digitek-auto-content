@@ -411,11 +411,34 @@ async function loadProviders() {
 
     providersLoaded = true;
     providerSelect.disabled = false;
+    fillServerFromProvider();
 
   } catch (error) {
     providerSelect.innerHTML = '<option value="">Gagal memuat provider — refresh halaman</option>';
     showMessage(error.message, 'error');
   }
+}
+
+function fillServerFromProvider() {
+  const selectedCode = providerSelect.value;
+  const provider = providersCache.find(item =>
+    String(item.provider_code || '').toUpperCase() === String(selectedCode).toUpperCase()
+  );
+
+  if (!provider) return;
+
+  // Isi otomatis dari data Provider Management; semua field tetap bisa diedit.
+  const serverCode = document.getElementById('server_code');
+  const serverName = document.getElementById('server_name');
+  const baseUrl = document.getElementById('base_url');
+  const notes = document.getElementById('notes');
+
+  serverCode.value = provider.provider_code || '';
+  serverName.value = provider.provider_name
+    ? provider.provider_name + ' H2H'
+    : (provider.provider_code || '') + ' H2H';
+  baseUrl.value = provider.api_base_url || '';
+  notes.value = provider.description || '';
 }
 
 async function loadServers() {
@@ -502,6 +525,8 @@ function escapeHTML(value) {
     "'": '&#39;'
   })[char]);
 }
+
+providerSelect.addEventListener('change', fillServerFromProvider);
 
 form.addEventListener('submit', async function(event) {
   event.preventDefault();

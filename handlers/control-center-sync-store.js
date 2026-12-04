@@ -90,15 +90,42 @@ export default async function controlCenterSyncStore(req, res) {
         totalSkipped += records.length - validRecords.length;
 
         if (validRecords.length > 0) {
+          // Ambil data lama agar nilai null dari sumber tidak menghapus
+          // informasi yang sebelumnya sudah tercatat di monitor.
+          const referenceIds = validRecords.map(item => item.reference_id);
+          const { data: existingRows, error: existingError } = await supabase
+            .from('cc_transactions_monitor')
+            .select('*')
+            .in('reference_id', referenceIds);
+
+          if (existingError) throw existingError;
+
+          const existingByReference = new Map(
+            (existingRows || []).map(item => [item.reference_id, item])
+          );
+
+          const safeRecords = validRecords.map(incoming => {
+            const existing = existingByReference.get(incoming.reference_id);
+            if (!existing) return incoming;
+
+            const merged = { ...incoming };
+            for (const [key, value] of Object.entries(incoming)) {
+              if (value === null || value === undefined || value === '') {
+                merged[key] = existing[key] ?? value;
+              }
+            }
+            return merged;
+          });
+
           const { error } = await supabase
             .from('cc_transactions_monitor')
-            .upsert(validRecords, {
+            .upsert(safeRecords, {
               onConflict: 'reference_id'
             });
 
           if (error) throw error;
 
-          totalSaved += validRecords.length;
+          totalSaved += safeRecords.length;
         }
 
         if (records.length < pageSize) {

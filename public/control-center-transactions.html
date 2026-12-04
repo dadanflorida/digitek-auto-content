@@ -86,6 +86,7 @@ th{color:#94a3b8}
           <th>Layanan</th>
           <th>Produk</th>
           <th>Tujuan</th>
+          <th>WhatsApp</th>
           <th>Server</th>
           <th>Status Transaksi</th>
           <th>Status Pembayaran</th>
@@ -94,7 +95,7 @@ th{color:#94a3b8}
         </tr>
       </thead>
       <tbody id="transactionTable">
-        <tr><td colspan="10" class="empty">Memuat data...</td></tr>
+        <tr><td colspan="11" class="empty">Memuat data...</td></tr>
       </tbody>
     </table>
   </div>
@@ -132,7 +133,7 @@ async function loadTransactions(){
   const summary=document.getElementById('summary');
 
   message.textContent='';
-  table.innerHTML='<tr><td colspan="10" class="empty">Memuat transaksi...</td></tr>';
+  table.innerHTML='<tr><td colspan="11" class="empty">Memuat transaksi...</td></tr>';
 
   const params=new URLSearchParams({
     limit:document.getElementById('limit').value,
@@ -161,7 +162,7 @@ if(!response.ok||!result.success){
     summary.textContent=`Total ditemukan: ${result.total} | Ditampilkan: ${result.returned}`;
 
     if(!rows.length){
-      table.innerHTML='<tr><td colspan="10" class="empty">Belum ada data transaksi.</td></tr>';
+      table.innerHTML='<tr><td colspan="11" class="empty">Belum ada data transaksi.</td></tr>';
       return;
     }
 
@@ -172,6 +173,7 @@ if(!response.ok||!result.success){
         <td>${esc(item.service_code||'-')}</td>
         <td>${esc(item.product_code||'-')}</td>
         <td>${esc(item.customer_destination||'-')}</td>
+        <td>${esc(item.customer_whatsapp||'-')}</td>
         <td>${esc(item.server_code||'-')}</td>
         <td>${badge(item.transaction_status)}</td>
         <td>${badge(item.payment_status)}</td>
@@ -183,7 +185,7 @@ if(!response.ok||!result.success){
   }catch(error){
     summary.textContent='Data tidak berhasil dimuat.';
     message.textContent=error.message;
-    table.innerHTML='<tr><td colspan="10" class="empty">Terjadi kesalahan saat mengambil data.</td></tr>';
+    table.innerHTML='<tr><td colspan="11" class="empty">Terjadi kesalahan saat mengambil data.</td></tr>';
   }
 }
 

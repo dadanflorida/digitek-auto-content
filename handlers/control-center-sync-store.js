@@ -52,7 +52,6 @@ export default async function controlCenterSyncStore(req, res) {
 
         if (!response.ok) {
           const message = await response.text();
-
           throw new Error(
             `Digitek Store API ${response.status}: ${message.slice(0, 300)}`
           );
@@ -65,14 +64,10 @@ export default async function controlCenterSyncStore(req, res) {
         }
 
         const records = result.data;
-
         totalReceived += records.length;
 
         const validRecords = records
-          .filter(item =>
-            item.reference_id &&
-            item.transaction_status
-          )
+          .filter(item => item.reference_id && item.transaction_status)
           .map(item => ({
             reference_id: item.reference_id,
             server_code: item.server_code || null,
@@ -91,8 +86,6 @@ export default async function controlCenterSyncStore(req, res) {
         totalSkipped += records.length - validRecords.length;
 
         if (validRecords.length > 0) {
-          // Ambil data lama agar nilai null dari sumber tidak menghapus
-          // informasi yang sebelumnya sudah tercatat di monitor.
           const referenceIds = validRecords.map(item => item.reference_id);
           const { data: existingRows, error: existingError } = await supabase
             .from('cc_transactions_monitor')
@@ -120,23 +113,17 @@ export default async function controlCenterSyncStore(req, res) {
 
           const { error } = await supabase
             .from('cc_transactions_monitor')
-            .upsert(safeRecords, {
-              onConflict: 'reference_id'
-            });
+            .upsert(safeRecords, { onConflict: 'reference_id' });
 
           if (error) throw error;
-
           totalSaved += safeRecords.length;
         }
 
-        if (records.length < pageSize) {
-          break;
-        }
-
+        if (records.length < pageSize) break;
         offset += pageSize;
       }
 
-      await writeControlCenterLog({
+      const logResult = await writeControlCenterLog({
         action: 'sync',
         module: 'transactions',
         description: `Sinkronisasi Digitek Store berhasil. ${totalSaved} transaksi disimpan/diperbarui; ${totalSkipped} dilewati.`,
@@ -148,18 +135,25 @@ export default async function controlCenterSyncStore(req, res) {
         }
       });
 
+      if (!logResult.success) {
+        console.error('CC STORE SYNC LOG NOT SAVED:', logResult);
+      }
+
       return res.status(200).json({
         success: true,
         message: 'Sinkronisasi Digitek Store berhasil.',
         total_received: totalReceived,
         total_saved: totalSaved,
-        total_skipped: totalSkipped
+        total_skipped: totalSkipped,
+        log_saved: logResult.success,
+        log_error: logResult.success ? null : logResult.error,
+        log_error_code: logResult.success ? null : logResult.code
       });
 
     } catch (error) {
       console.error('CC STORE SYNC ERROR:', error);
 
-      await writeControlCenterLog({
+      const logResult = await writeControlCenterLog({
         action: 'sync_failed',
         module: 'transactions',
         description: 'Sinkronisasi Digitek Store gagal.',
@@ -169,10 +163,16 @@ export default async function controlCenterSyncStore(req, res) {
         }
       });
 
+      if (!logResult.success) {
+        console.error('CC STORE SYNC FAILURE LOG NOT SAVED:', logResult);
+      }
+
       return res.status(500).json({
         success: false,
         message: 'Sinkronisasi transaksi Digitek Store gagal.',
-        detail: error.message
+        detail: error.message,
+        failure_log_saved: logResult.success,
+        failure_log_error: logResult.success ? null : logResult.error
       });
     }
   });

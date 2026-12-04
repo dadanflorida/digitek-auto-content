@@ -77,7 +77,7 @@ export default async function controlCenterSyncStore(req, res) {
             server_code: item.server_code || null,
             service_code: item.service_code || null,
             product_code: item.product_code || null,
-            customer_destination: null,
+            customer_destination: item.customer_destination || null,
             transaction_status: item.transaction_status,
             payment_status: item.payment_status || null,
             provider_reference: item.provider_reference || null,
@@ -153,4 +153,4 @@ export default async function controlCenterSyncStore(req, res) {
       });
     }
   });
-                  }
+}

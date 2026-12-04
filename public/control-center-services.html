@@ -419,11 +419,27 @@ document.getElementById('serviceForm')
   submitBtn.disabled = true;
   message.textContent = 'Mengirim data ke server...';
 
+  const selectedProviderCode = document.getElementById('provider').value;
+  const selectedStatus = document.getElementById('status').value;
+  const selectedProvider = providersCache.find(item =>
+    item.provider_code === selectedProviderCode
+  );
+
+  if (
+    selectedStatus === 'active' &&
+    selectedProvider &&
+    selectedProvider.status !== 'active'
+  ) {
+    message.textContent = 'Provider masih Nonaktif. Aktifkan provider terlebih dahulu atau ubah status layanan menjadi Nonaktif.';
+    submitBtn.disabled = false;
+    return;
+  }
+
   const payload = {
     service_name: document.getElementById('service_name').value.trim(),
     service_code: document.getElementById('service_code').value.trim(),
-    provider: document.getElementById('provider').value,
-    status: document.getElementById('status').value,
+    provider: selectedProviderCode,
+    status: selectedStatus,
     description: document.getElementById('description').value.trim()
   };
 

@@ -159,7 +159,7 @@ th { color: #94a3b8; }
 </button>
 
   </div>  <div class="card">
-    <h2>➕ Tambahkan Aturan Harga</h2><form id="pricingForm">
+    <h2 id="formTitle">➕ Tambahkan Aturan Harga</h2><form id="pricingForm">
   <div class="form-grid">
 
     <div class="full">
@@ -211,6 +211,7 @@ th { color: #94a3b8; }
   <button class="submit" id="submitBtn" type="submit">
     Simpan Aturan Harga
   </button>
+  <button class="refresh" id="cancelEditBtn" type="button" style="display:none;width:100%;margin-top:10px" onclick="cancelEdit()">Batal Edit</button>
 
   <div id="message" class="message"></div>
 </form>
@@ -233,11 +234,12 @@ th { color: #94a3b8; }
         <th>Harga Jual</th>
         <th>Metode</th>
         <th>Status</th>
+        <th>Aksi</th>
       </tr>
     </thead>
 
     <tbody id="pricingTable">
-      <tr><td colspan="6" class="empty">Memuat data...</td></tr>
+      <tr><td colspan="7" class="empty">Memuat data...</td></tr>
     </tbody>
   </table>
 </div>
@@ -258,6 +260,8 @@ const marginPreview = document.getElementById('marginPreview');
 const message = document.getElementById('message');
 const submitBtn = document.getElementById('submitBtn');
 const pricingTable = document.getElementById('pricingTable');
+let pricingData = [];
+let editingPricingId = null;
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -299,7 +303,7 @@ function updatePreview() {
 
 async function loadPricing() {
   pricingTable.innerHTML = `
-    <tr><td colspan="6" class="empty">Memuat data...</td></tr>
+    <tr><td colspan="7" class="empty">Memuat data...</td></tr>
   `;
 
   try {
@@ -331,11 +335,12 @@ const result = await response.json();
         </option>
       `).join('');
 
-    renderPricing(result.pricing || []);
+    pricingData = result.pricing || [];
+    renderPricing(pricingData);
 
   } catch (error) {
     pricingTable.innerHTML = `
-      <tr><td colspan="6" class="empty">${escapeHTML(error.message)}</td></tr>
+      <tr><td colspan="7" class="empty">${escapeHTML(error.message)}</td></tr>
     `;
 
     productSelect.innerHTML = '<option value="">Gagal memuat produk</option>';
@@ -348,7 +353,7 @@ function renderPricing(pricing) {
 
   if (!pricing.length) {
     pricingTable.innerHTML = `
-      <tr><td colspan="6" class="empty">Belum ada aturan harga.</td></tr>
+      <tr><td colspan="7" class="empty">Belum ada aturan harga.</td></tr>
     `;
     return;
   }
@@ -357,7 +362,7 @@ function renderPricing(pricing) {
     <tr>
       <td>${escapeHTML(item.product_code)}</td>
       <td>${rupiah(item.base_price)}</td>
-      <td>${rupiah(item.markup)}${item.pricing_type === 'percentage' ? '%' : ''}</td>
+      <td>${item.pricing_type === 'percentage' ? escapeHTML(item.markup) + '%' : rupiah(item.markup)}</td>
       <td><strong>${rupiah(item.selling_price)}</strong></td>
       <td>${escapeHTML(item.pricing_type)}</td>
       <td>
@@ -365,8 +370,42 @@ function renderPricing(pricing) {
           ${escapeHTML(item.status)}
         </span>
       </td>
+      <td><button class="refresh" type="button" onclick="editPricing('${escapeHTML(item.id)}')">Edit</button></td>
     </tr>
   `).join('');
+}
+
+function editPricing(id) {
+  const item = pricingData.find(row => String(row.id) === String(id));
+  if (!item) return;
+  editingPricingId = item.id;
+  productSelect.value = item.product_code || '';
+  baseInput.value = item.base_price ?? 0;
+  markupInput.value = item.markup ?? 0;
+  typeInput.value = item.pricing_type || 'fixed';
+  sellingInput.value = item.selling_price ?? 0;
+  document.getElementById('status').value = item.status || 'inactive';
+  document.getElementById('formTitle').textContent = '✏️ Edit Aturan Harga';
+  submitBtn.textContent = 'Perbarui Aturan Harga';
+  document.getElementById('cancelEditBtn').style.display = 'block';
+  message.className = 'message';
+  updatePreview();
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cancelEdit() {
+  editingPricingId = null;
+  form.reset();
+  baseInput.value = 0;
+  markupInput.value = 0;
+  sellingInput.value = 0;
+  typeInput.value = 'fixed';
+  document.getElementById('status').value = 'inactive';
+  document.getElementById('formTitle').textContent = '➕ Tambahkan Aturan Harga';
+  submitBtn.textContent = 'Simpan Aturan Harga';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  message.className = 'message';
+  updatePreview();
 }
 
 baseInput.addEventListener('input', updatePreview);
@@ -392,10 +431,10 @@ form.addEventListener('submit', async function(event) {
 
   try {
     const response = await fetch(API, {
-      method: 'POST',
+      method: editingPricingId ? 'PUT' : 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(editingPricingId ? { ...payload, id: editingPricingId } : payload)
     });
 
     const result = await response.json();
@@ -406,7 +445,10 @@ form.addEventListener('submit', async function(event) {
 
     showMessage(result.message, 'success');
 
+    editingPricingId = null;
     form.reset();
+    document.getElementById('formTitle').textContent = '➕ Tambahkan Aturan Harga';
+    document.getElementById('cancelEditBtn').style.display = 'none';
     baseInput.value = 0;
     markupInput.value = 0;
     sellingInput.value = 0;

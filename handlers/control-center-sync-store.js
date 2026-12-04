@@ -74,6 +74,7 @@ export default async function controlCenterSyncStore(req, res) {
             service_code: item.service_code || null,
             product_code: item.product_code || null,
             customer_destination: item.customer_destination || null,
+            customer_whatsapp: item.customer_whatsapp || null,
             transaction_status: item.transaction_status,
             payment_status: item.payment_status || null,
             provider_reference: item.provider_reference || null,

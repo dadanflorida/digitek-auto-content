@@ -3098,6 +3098,7 @@ document.querySelector('#aiDryRunBtn').addEventListener('click', async () => {
       <div style="margin-top:14px;padding:14px;background:#e9f8f0;border:1px solid #b7e4cc;border-radius:10px">
         <strong style="color:#147c65">✓ Uji Riset AI selesai — DRY_RUN</strong>
         <div style="font-size:12px;line-height:1.8;margin-top:8px;color:#244">
+          Model AI: <b>${escapeHTML(data.model_used || 'Tidak diketahui')}</b><br>
           Tren diperiksa: <b>${Number(data.trends_checked) || 0}</b><br>
           Riwayat keyword: <b>${Number(data.history_checked?.keywords) || 0}</b><br>
           Judul artikel lama: <b>${Number(data.history_checked?.article_titles) || 0}</b><br>

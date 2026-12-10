@@ -3088,7 +3088,9 @@ document.querySelector('#aiDryRunBtn').addEventListener('click', async () => {
     try { data = JSON.parse(raw); }
     catch { throw new Error('Respons server tidak valid (HTTP ' + response.status + ').'); }
     if (!response.ok || !data.success) {
-      throw new Error(data.message || data.detail || 'Riset AI gagal dijalankan.');
+      const message = data.message || 'Riset AI gagal dijalankan.';
+      const detail = data.detail ? ' Detail: ' + data.detail : '';
+      throw new Error(message + detail + ' (HTTP ' + response.status + ')');
     }
 
     const rows = Array.isArray(data.candidates) ? data.candidates : [];

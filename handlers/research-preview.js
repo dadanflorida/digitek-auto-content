@@ -167,8 +167,46 @@ Masukkan semua tren yang diberikan. Score 0-100.`;
       await new Promise(resolve => setTimeout(resolve, attempt * 2000));
     }
 
+    // Fallback hanya untuk endpoint DRY_RUN ini: gunakan model Flash-Lite GA
+    // jika model utama sedang padat. Tidak mengubah model generator artikel utama.
+    let modelUsed = 'gemini-3.1-flash-lite';
+
     if (lastAiError) {
-      throw new Error(`Layanan AI belum tersedia setelah percobaan ulang: ${lastAiError.message}`);
+      console.warn('Model utama belum tersedia; mencoba fallback Gemini 3.5 Flash-Lite.');
+      try {
+        const fallbackResponse = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': process.env.GEMINI_API_KEY
+            },
+            body: JSON.stringify(aiPayload),
+            signal: AbortSignal.timeout(45000)
+          }
+        );
+
+        const fallbackRaw = await fallbackResponse.text();
+        let fallbackJson;
+        try {
+          fallbackJson = JSON.parse(fallbackRaw);
+        } catch {
+          throw new Error('Respons model fallback bukan JSON yang valid.');
+        }
+
+        if (!fallbackResponse.ok) {
+          throw new Error(fallbackJson.error?.message || `Gemini fallback HTTP ${fallbackResponse.status}`);
+        }
+
+        aiJson = fallbackJson;
+        lastAiError = null;
+        modelUsed = 'gemini-3.5-flash-lite';
+      } catch (fallbackError) {
+        throw new Error(
+          `Model utama dan fallback belum tersedia. Utama: ${lastAiError.message}. Fallback: ${fallbackError.message}`
+        );
+      }
     }
 
     const text = aiJson?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('');
@@ -183,6 +221,7 @@ Masukkan semua tren yang diberikan. Score 0-100.`;
       article_created: false,
       published: false,
       country: 'Indonesia',
+      model_used: modelUsed,
       trends_checked: rawTrends.length,
       history_checked: {
         keywords: history.keywords.length,

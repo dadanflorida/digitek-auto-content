@@ -18,7 +18,7 @@ function tag(xml, name) {
 }
 
 function readTrendItems(xml) {
-  return (xml.match(/<item\\b[^>]*>[\\s\\S]*?<\\/item>/gi) || [])
+  return (xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [])
     .map(item => ({
       title: tag(item, 'title'),
       traffic: tag(item, 'ht:approx_traffic')

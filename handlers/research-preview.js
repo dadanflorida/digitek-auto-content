@@ -110,34 +110,68 @@ Kembalikan JSON saja dengan bentuk:
 }
 Masukkan semua tren yang diberikan. Score 0-100.`;
 
-    const aiResponse = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': process.env.GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2,
-            maxOutputTokens: 5000
-          }
-        }),
-        signal: AbortSignal.timeout(60000)
+    // Gemini dapat sesekali menolak permintaan saat beban tinggi.
+    // Ulangi maksimal 2 kali hanya untuk gangguan sementara; tidak ada penulisan data.
+    const aiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
+    const aiPayload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+        maxOutputTokens: 5000
       }
-    );
+    };
 
-    const aiRaw = await aiResponse.text();
-    let aiJson;
-    try { aiJson = JSON.parse(aiRaw); } catch { throw new Error('Respons Gemini bukan JSON yang valid.'); }
-    if (!aiResponse.ok) {
-      throw new Error(aiJson.error?.message || `Gemini HTTP ${aiResponse.status}`);
+    let aiJson = null;
+    let lastAiError = null;
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      let aiResponse;
+      try {
+        aiResponse = await fetch(aiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': process.env.GEMINI_API_KEY
+          },
+          body: JSON.stringify(aiPayload),
+          signal: AbortSignal.timeout(45000)
+        });
+      } catch (error) {
+        lastAiError = error;
+        if (attempt === 3) break;
+        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+        continue;
+      }
+
+      const aiRaw = await aiResponse.text();
+      try {
+        aiJson = JSON.parse(aiRaw);
+      } catch {
+        throw new Error('Respons Gemini bukan JSON yang valid.');
+      }
+
+      if (aiResponse.ok) {
+        lastAiError = null;
+        break;
+      }
+
+      const providerMessage = aiJson.error?.message || `Gemini HTTP ${aiResponse.status}`;
+      const temporary = [429, 500, 502, 503, 504].includes(aiResponse.status) ||
+        /high demand|temporar|overload|resource exhausted|try again later/i.test(providerMessage);
+
+      lastAiError = new Error(providerMessage);
+      if (!temporary || attempt === 3) break;
+
+      console.warn(`Gemini sementara sibuk (percobaan ${attempt}/3); mencoba ulang.`);
+      await new Promise(resolve => setTimeout(resolve, attempt * 2000));
     }
 
-    const text = aiJson.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('');
+    if (lastAiError) {
+      throw new Error(`Layanan AI belum tersedia setelah percobaan ulang: ${lastAiError.message}`);
+    }
+
+    const text = aiJson?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('');
     if (!text) throw new Error('Gemini tidak mengembalikan hasil penilaian.');
     const parsed = JSON.parse(text);
     const candidates = Array.isArray(parsed.candidates) ? parsed.candidates : [];

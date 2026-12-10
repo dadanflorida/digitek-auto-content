@@ -145,7 +145,12 @@ document.querySelector('#app').innerHTML = `
         Siapkan modul riset <span>→</span>
       </button>
 
+      <button class="primary-btn" id="aiDryRunBtn" style="margin-top:10px;background:#183653">
+        🧪 Uji Riset AI (DRY_RUN)
+      </button>
+
       <p class="notice" id="notice" aria-live="polite"></p>
+      <div id="aiDryRunResults" aria-live="polite"></div>
     </article>
 
     <article class="panel">
@@ -3058,3 +3063,66 @@ halaman.querySelector('#modeAuto').onclick = () => {
 
 document.querySelector('#researchBtn')
   .addEventListener('click', jalankanRiset);
+
+// UJI RISET AI TERPISAH: DRY_RUN, TANPA MENULIS DATABASE
+document.querySelector('#aiDryRunBtn').addEventListener('click', async () => {
+  const secret = dapatkanKunciGenerate();
+  if (!secret) return;
+
+  const button = document.querySelector('#aiDryRunBtn');
+  const output = document.querySelector('#aiDryRunResults');
+  button.disabled = true;
+  button.textContent = '⏳ AI sedang menilai tren...';
+  output.innerHTML = '<p style="font-size:12px;color:#52677d">Mengambil Google Trends dan membandingkan riwayat artikel. Tidak ada data yang disimpan.</p>';
+
+  try {
+    const response = await fetch('/api/research-preview', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + secret,
+        'Content-Type': 'application/json'
+      }
+    });
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error('Respons server tidak valid (HTTP ' + response.status + ').'); }
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || data.detail || 'Riset AI gagal dijalankan.');
+    }
+
+    const rows = Array.isArray(data.candidates) ? data.candidates : [];
+    output.innerHTML = `
+      <div style="margin-top:14px;padding:14px;background:#e9f8f0;border:1px solid #b7e4cc;border-radius:10px">
+        <strong style="color:#147c65">✓ Uji Riset AI selesai — DRY_RUN</strong>
+        <div style="font-size:12px;line-height:1.8;margin-top:8px;color:#244">
+          Tren diperiksa: <b>${Number(data.trends_checked) || 0}</b><br>
+          Riwayat keyword: <b>${Number(data.history_checked?.keywords) || 0}</b><br>
+          Judul artikel lama: <b>${Number(data.history_checked?.article_titles) || 0}</b><br>
+          Kandidat diterima (non-duplikat): <b>${Number(data.accepted_count) || 0}</b>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:#147c65">
+          Database: tidak ditulis · Artikel: tidak dibuat · Publikasi: tidak dilakukan
+        </div>
+      </div>
+      ${rows.map(item => `
+        <div style="padding:12px;margin-top:9px;background:#fff;border:1px solid #e7edf3;border-radius:9px">
+          <strong style="font-size:12px;color:#183653">${escapeHTML(item.trend || 'Tren tanpa judul')}</strong>
+          <div style="font-size:11px;line-height:1.7;margin-top:6px;color:#52677d">
+            Status: <b>${item.accepted ? 'Diterima' : 'Ditolak'}</b> · Relevansi: ${escapeHTML(item.relevance || '-')} · Skor: ${Number(item.score) || 0}/100<br>
+            Keyword: ${escapeHTML(item.suggested_keyword || '-')}<br>
+            Sudut artikel: ${escapeHTML(item.article_angle || '-')}<br>
+            Layanan terkait: ${escapeHTML(item.service_mapping || 'Tidak dipaksakan')}<br>
+            Duplikat: ${item.duplicate ? 'Ya' : 'Tidak'}<br>
+            Alasan: ${escapeHTML(item.reason || '-')}
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } catch (error) {
+    output.innerHTML = '<div style="margin-top:12px;padding:12px;background:#fff0f0;color:#b42318;border-radius:9px">Uji riset gagal: ' + escapeHTML(error.message) + '</div>';
+  } finally {
+    button.disabled = false;
+    button.textContent = '🧪 Uji Riset AI (DRY_RUN)';
+  }
+});

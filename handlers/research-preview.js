@@ -30,12 +30,12 @@ function readTrendItems(xml) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') {
+  if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Method tidak diizinkan.' });
   }
 
   const auth = req.headers.authorization;
-  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.MANUAL_GENERATE_SECRET || auth !== `Bearer ${process.env.MANUAL_GENERATE_SECRET}`) {
     return res.status(401).json({ success: false, message: 'Akses ditolak.' });
   }
 

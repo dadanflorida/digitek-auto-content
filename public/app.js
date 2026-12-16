@@ -2058,7 +2058,6 @@ window.periksaPublikasiArtikel = async function(id) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({
         articleId: id
@@ -2151,7 +2150,6 @@ window.terbitkanArtikel = async function(id) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({
         articleId: id,
@@ -2200,7 +2198,6 @@ window.buatBannerArtikel = async function(id) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({
         articleId: id
@@ -2319,7 +2316,6 @@ window.terbitkanFacebook = async function(id) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({
         articleId: id
@@ -2453,7 +2449,6 @@ window.editDraftArtikel = async function(id) {
       '/api/list-articles?status=draft',
       {
         headers: {
-          'Authorization': 'Bearer ' + secret
         }
       }
     );
@@ -2570,7 +2565,6 @@ window.editDraftArtikel = async function(id) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + secret
           },
           body: JSON.stringify(dataArtikel)
         });
@@ -2634,7 +2628,6 @@ window.hapusDraftArtikel = async function(id) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({ id })
     });
@@ -2787,7 +2780,6 @@ function tampilkanGeneratorArtikel() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + secret
         },
         body: JSON.stringify({ keyword })
       });
@@ -2845,7 +2837,6 @@ tombolSimpan.addEventListener('click', async () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + secret
       },
       body: JSON.stringify({
   ...artikel,
@@ -2961,7 +2952,6 @@ halaman.querySelector('#modeAuto').onclick = () => {
       const response = await fetch('/api/cron-manual', {
         method: 'POST',
         headers: {
-          'Authorization': 'Bearer ' + secret,
           'Content-Type': 'application/json'
         }
       });
@@ -3042,7 +3032,6 @@ document.querySelector('#aiDryRunBtn').addEventListener('click', async () => {
     const response = await fetch('/api/research-preview', {
       method: 'POST',
       headers: {
-        'Authorization': 'Bearer ' + secret,
         'Content-Type': 'application/json'
       }
     });

@@ -33,13 +33,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Method tidak diizinkan.' });
   }
-
-  const auth = req.headers.authorization;
-  if (!process.env.MANUAL_GENERATE_SECRET || auth !== `Bearer ${process.env.MANUAL_GENERATE_SECRET}`) {
-    return res.status(401).json({ success: false, message: 'Akses ditolak.' });
-  }
-
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.GEMINI_API_KEY) {
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.GEMINI_API_KEY) {
     return res.status(500).json({ success: false, message: 'Konfigurasi server belum lengkap.' });
   }
 

@@ -1,4 +1,12 @@
 import express from 'express';
+import path from 'path';
+import {
+  adminLogin,
+  adminSession,
+  adminLogout,
+  requireAdmin,
+  requireAdminOrCron
+} from './handlers/admin-auth.js';
 
 import bloggerBlogs from './handlers/blogger-blogs.js';
 import bloggerCallback from './handlers/blogger-callback.js';
@@ -43,36 +51,55 @@ const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
 
-// HALAMAN UTAMA DASHBOARD
-app.get('/', (req, res) => {
-  res.redirect('/index.html');
+// HALAMAN LOGIN ADMINISTRATOR DAN STATUS SESI
+app.get('/login.html', (req, res) => {
+  res.sendFile(path.resolve('public/login.html'));
+});
+app.all('/api/admin-login', adminLogin);
+app.all('/api/admin-session', requireAdmin, adminSession);
+app.all('/api/admin-logout', requireAdmin, adminLogout);
+
+// DASHBOARD: wajib memiliki sesi administrator
+app.get('/', requireAdmin, (req, res) => {
+  res.sendFile(path.resolve('public/index.html'));
+});
+app.get('/index.html', requireAdmin, (req, res) => {
+  res.sendFile(path.resolve('public/index.html'));
 });
 
-// API ROUTES
-
-app.all('/api/blogger-blogs', bloggerBlogs);
+// API ROUTES ADMINISTRATOR: satu sesi untuk seluruh menu
+app.all('/api/blogger-blogs', requireAdmin, bloggerBlogs);
 app.all('/api/blogger-callback', bloggerCallback);
-app.all('/api/blogger-login', bloggerLogin);
+app.all('/api/blogger-login', requireAdmin, bloggerLogin);
+
+// Mesin otomatis tetap memakai CRON_SECRET
 app.all('/api/cron', cron);
 app.all('/api/cron-publish', cronPublish);
-app.all('/api/cron-manual', cronManual);
-app.all('/api/delete-article', deleteArticle);
-app.all('/api/generate', generate);
-app.all('/api/generate-banner', generateBanner);
-app.all('/api/list-articles', listArticles);
-app.all('/api/research', research);
-app.all('/api/research-preview', researchPreview);
-app.all('/api/keyword-pool', keywordPool);
-app.all('/api/save-article', saveArticle);
-app.all('/api/settings', settings);
-app.all('/api/update-article', updateArticle);
-app.all('/api/terbitkan', terbitkan);
-app.all('/api/periksa-publikasi', periksaPublikasi);
-app.all('/api/terbitkan-facebook', terbitkanFacebook);
-app.all('/api/tukar-token-facebook', tukarTokenFacebook);
-app.all('/api/cek-facebook', cekFacebook);
+
+// Pemicu Cron manual dari dashboard memerlukan sesi admin
+app.all('/api/cron-manual', requireAdmin, cronManual);
+
+// API internal dashboard
+app.all('/api/delete-article', requireAdmin, deleteArticle);
+app.all('/api/generate', requireAdmin, generate);
+app.all('/api/generate-banner', requireAdmin, generateBanner);
+app.all('/api/list-articles', requireAdmin, listArticles);
+app.all('/api/research', requireAdmin, research);
+app.all('/api/research-preview', requireAdmin, researchPreview);
+app.all('/api/keyword-pool', requireAdmin, keywordPool);
+app.all('/api/save-article', requireAdmin, saveArticle);
+app.all('/api/settings', requireAdmin, settings);
+app.all('/api/update-article', requireAdmin, updateArticle);
+
+// Endpoint publikasi dapat dipanggil admin atau mesin Cron yang memiliki CRON_SECRET
+app.all('/api/terbitkan', requireAdminOrCron, terbitkan);
+app.all('/api/periksa-publikasi', requireAdmin, periksaPublikasi);
+app.all('/api/terbitkan-facebook', requireAdminOrCron, terbitkanFacebook);
+app.all('/api/tukar-token-facebook', requireAdmin, tukarTokenFacebook);
+app.all('/api/cek-facebook', requireAdmin, cekFacebook);
+
+// Control Center tetap menggunakan autentikasinya sendiri
 app.all('/api/cc', controlCenter);
 app.all('/api/cc-login', controlCenterLogin);
 app.all('/api/cc-logout', controlCenterLogout);
@@ -89,17 +116,12 @@ app.all('/api/cc-logs', controlCenterLogs);
 app.all('/api/cc-settings', controlCenterSettings);
 app.all('/api/cc-sync-store', controlCenterSyncStore);
 app.all('/api/cc-product-import/sources', controlCenterAuth, controlCenterProductImport);
-
 app.all('/api/cc-product-import/preview', controlCenterAuth, controlCenterProductImport);
-
 app.all('/api/cc-product-import/commit', controlCenterAuth, controlCenterProductImport);
-
 app.all('/api/cc-product-import/history', controlCenterAuth, controlCenterProductImport);
 
 // DIAGNOSTIK FILE CONTROL CENTER
 import fs from 'fs';
-import path from 'path';
-
 app.get('/api/cc-diagnostik', (req, res) => {
   const filePath = path.resolve('public/control-center-login.html');
 
@@ -121,6 +143,9 @@ app.get('/api/cc-baca-file', (req, res) => {
     }
   );
 });
+
+// Aset statis non-dashboard. index.html sudah ditangani oleh route yang terlindungi.
+app.use(express.static('public'));
 
 // TES EXPRESS
 

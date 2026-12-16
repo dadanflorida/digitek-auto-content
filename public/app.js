@@ -2881,8 +2881,6 @@ if (!response.ok || !saveResult.success) {
     tombolSimpan.textContent = '💾 Simpan sebagai Draft';
   }
 });
-
-form.querySelector('#manualSecret').value = '';
       
     } catch (error) {
       hasil.textContent = 'Gagal membuat artikel: ' + error.message;

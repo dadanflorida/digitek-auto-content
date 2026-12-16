@@ -39,8 +39,7 @@ message: 'Akses ditolak.'
 
 const requiredEnv = [
 'SUPABASE_URL',
-'SUPABASE_SERVICE_ROLE_KEY',
-'MANUAL_GENERATE_SECRET'
+'SUPABASE_SERVICE_ROLE_KEY'
 ];
 
 const missing = requiredEnv.filter(
@@ -208,7 +207,7 @@ if (!berhasilDikunci) {
           headers: {
             'Content-Type': 'application/json',
             Authorization:
-              `Bearer ${process.env.MANUAL_GENERATE_SECRET}`
+              `Bearer ${process.env.CRON_SECRET}`
           },
           body: JSON.stringify({
             articleId: artikel.id,
@@ -264,7 +263,7 @@ if (!berhasilDikunci) {
           headers: {
             'Content-Type': 'application/json',
             Authorization:
-              `Bearer ${process.env.MANUAL_GENERATE_SECRET}`
+              `Bearer ${process.env.CRON_SECRET}`
           },
           body: JSON.stringify({
             articleId: artikel.id

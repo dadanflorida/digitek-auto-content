@@ -11,19 +11,7 @@ export default async function handler(req, res) {
   }
 
   // KEAMANAN API
-  const auth = req.headers.authorization;
-
-  if (
-    !process.env.MANUAL_GENERATE_SECRET ||
-    auth !== `Bearer ${process.env.MANUAL_GENERATE_SECRET}`
-  ) {
-    return res.status(401).json({
-      success: false,
-      message: 'Akses ditolak.'
-    });
-  }
-
-  if (
+if (
     !process.env.SUPABASE_URL ||
     !process.env.SUPABASE_SERVICE_ROLE_KEY
   ) {

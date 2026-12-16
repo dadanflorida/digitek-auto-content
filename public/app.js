@@ -2363,7 +2363,6 @@ window.pratinjauArtikel = async function(id) {
       '/api/list-articles?status=draft',
       {
         headers: {
-          'Authorization': 'Bearer ' + secret
         }
       }
     );
@@ -2759,21 +2758,6 @@ function tampilkanGeneratorArtikel() {
       "
     >
 
-    <input
-      id="manualSecret"
-      type="password"
-      placeholder="Masukkan kunci Generate Manual"
-      autocomplete="off"
-      style="
-        width:100%;
-        padding:13px;
-        border:1px solid #dce5ed;
-        border-radius:8px;
-        box-sizing:border-box;
-        margin:8px 0 12px;
-      "
-    >
-
     <button class="primary-btn" id="generateManual">
       ✨ Generate Artikel
     </button>
@@ -2792,7 +2776,8 @@ function tampilkanGeneratorArtikel() {
       alert('Masukkan keyword artikel terlebih dahulu.');
       return;
     }
-tombolGenerate.disabled = true;
+
+    tombolGenerate.disabled = true;
     tombolGenerate.textContent = '⏳ Sedang menulis artikel...';
 
     hasil.textContent = 'Gemini sedang menyusun artikel...';

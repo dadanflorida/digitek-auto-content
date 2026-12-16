@@ -1,21 +1,7 @@
-// ===================================
-// SESI KUNCI GENERATE MANUAL
-// ===================================
-
-let manualGenerateSecret = '';
-
+// Akses dashboard menggunakan sesi cookie administrator.
+// Fungsi ini dipertahankan sementara agar alur UI lama tidak meminta kunci manual.
 function dapatkanKunciGenerate() {
-
-  if (manualGenerateSecret) {
-    return manualGenerateSecret;
-  }
-
-  const secret = prompt('Masukkan kunci Generate Manual:');
-if (!secret) return '';
-
-manualGenerateSecret = secret.trim();
-
-  return manualGenerateSecret;
+  return 'admin-session';
 }
 
 const menu = [

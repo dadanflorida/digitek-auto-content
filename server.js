@@ -57,9 +57,9 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/login.html', (req, res) => {
   res.sendFile(path.resolve('public/login.html'));
 });
-app.all('/api/admin-login', adminLogin);
-app.all('/api/admin-session', adminSession);
-app.all('/api/admin-logout', adminLogout);
+app.post('/api/admin-login', adminLogin);
+app.get('/api/admin-session', adminSession);
+app.post('/api/admin-logout', adminLogout);
 
 // DASHBOARD: wajib memiliki sesi administrator
 app.get('/', (req, res) => {

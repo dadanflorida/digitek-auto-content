@@ -186,6 +186,20 @@ document.querySelector('#app').innerHTML = `
   </div>
   `;
 
+const logoutButton = document.createElement('button');
+logoutButton.type = 'button';
+logoutButton.textContent = 'Keluar';
+logoutButton.style.cssText = 'margin-left:12px;padding:8px 12px;border:1px solid #d8e1eb;border-radius:8px;background:#fff;color:#183653;font-size:12px;font-weight:700;cursor:pointer';
+logoutButton.addEventListener('click', async () => {
+  logoutButton.disabled = true;
+  try {
+    await fetch('/api/admin-logout', { method: 'POST', credentials: 'same-origin' });
+  } finally {
+    window.location.replace('/login.html');
+  }
+});
+document.querySelector('.user-chip')?.appendChild(logoutButton);
+
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;',

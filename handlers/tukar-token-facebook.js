@@ -9,20 +9,7 @@ export default async function handler(req, res) {
       message: 'Method not allowed.'
     });
   }
-
-  const auth = req.headers.authorization;
-
-  if (
-    !process.env.FACEBOOK_TOKEN_SETUP_SECRET ||
-    auth !== `Bearer ${process.env.FACEBOOK_TOKEN_SETUP_SECRET}`
-  ) {
-    return res.status(401).json({
-      success: false,
-      message: 'Akses ditolak.'
-    });
-  }
-
-  const {
+const {
     FACEBOOK_APP_ID,
     FACEBOOK_APP_SECRET,
     FACEBOOK_USER_TOKEN,

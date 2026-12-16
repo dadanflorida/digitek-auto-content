@@ -1814,7 +1814,6 @@ async function muatDaftarArtikel(status, kunci = '') {
       {
         method: 'GET',
         headers: {
-          'Authorization': 'Bearer ' + secret
         }
       }
     );
@@ -2787,20 +2786,13 @@ function tampilkanGeneratorArtikel() {
   tombolGenerate.addEventListener('click', async () => {
 
     const keyword = form.querySelector('#manualKeyword').value.trim();
-    const secret = form.querySelector('#manualSecret').value;
     const hasil = form.querySelector('#generatorResult');
 
     if (!keyword) {
       alert('Masukkan keyword artikel terlebih dahulu.');
       return;
     }
-
-    if (!secret) {
-      alert('Masukkan kunci Generate Manual.');
-      return;
-    }
-
-    tombolGenerate.disabled = true;
+tombolGenerate.disabled = true;
     tombolGenerate.textContent = '⏳ Sedang menulis artikel...';
 
     hasil.textContent = 'Gemini sedang menyusun artikel...';

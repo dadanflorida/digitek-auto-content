@@ -2443,7 +2443,7 @@ preview.querySelector('#kembaliDraft').onclick = () => {
 
 window.editDraftArtikel = async function(id) {
 
-  const secret = prompt('Masukkan kunci Generate Manual:');
+  const secret = dapatkanKunciGenerate();
 
   if (!secret) return;
 
@@ -2626,7 +2626,7 @@ window.hapusDraftArtikel = async function(id) {
 
   if (!konfirmasi) return;
 
-  const secret = prompt('Masukkan kunci Generate Manual:');
+  const secret = dapatkanKunciGenerate();
 
   if (!secret) return;
 

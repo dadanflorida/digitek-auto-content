@@ -5,7 +5,8 @@ import {
   adminSession,
   adminLogout,
   requireAdmin,
-  requireAdminOrCron
+  requireAdminOrCron,
+  isAdminSessionValid
 } from './handlers/admin-auth.js';
 
 import bloggerBlogs from './handlers/blogger-blogs.js';
@@ -61,10 +62,12 @@ app.all('/api/admin-session', adminSession);
 app.all('/api/admin-logout', adminLogout);
 
 // DASHBOARD: wajib memiliki sesi administrator
-app.get('/', requireAdmin, (req, res) => {
+app.get('/', (req, res) => {
+  if (!isAdminSessionValid(req)) return res.redirect('/login.html');
   res.sendFile(path.resolve('public/index.html'));
 });
-app.get('/index.html', requireAdmin, (req, res) => {
+app.get('/index.html', (req, res) => {
+  if (!isAdminSessionValid(req)) return res.redirect('/login.html');
   res.sendFile(path.resolve('public/index.html'));
 });
 

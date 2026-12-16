@@ -57,7 +57,7 @@ app.get('/login.html', (req, res) => {
   res.sendFile(path.resolve('public/login.html'));
 });
 app.all('/api/admin-login', adminLogin);
-app.all('/api/admin-session', requireAdmin, adminSession);
+app.all('/api/admin-session', adminSession);
 app.all('/api/admin-logout', requireAdmin, adminLogout);
 
 // DASHBOARD: wajib memiliki sesi administrator
